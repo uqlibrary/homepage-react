@@ -90,27 +90,27 @@ export const getFlatFacilityTypeList = facilityTypes => {
     );
 };
 
-function filterNext7Days(departmentData) {
-    // Get today's date (start of day)
-    const today = new Date();
-    today?.setHours(0, 0, 0, 0);
-
-    // Calculate the end date (6 days from today)
-    const endDate = new Date(today);
-    endDate?.setDate(today?.getDate() + 6);
-
+function getDayOfWeek(date) {
+    const dayOfWeek = new Date(date).getDay();
+    return isNaN(dayOfWeek)
+        ? null
+        : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dayOfWeek];
+}
+function renameDays(departmentData) {
     // Filter days to include only the next 7 days starting from today
-    const filteredDays = departmentData?.days?.filter(day => {
-        const dayDate = new Date(day?.date);
-        dayDate?.setHours(0, 0, 0, 0);
-
-        return dayDate >= today && dayDate <= endDate;
+    const filteredDays = [];
+    Object.entries(departmentData?.dates[0] || [])?.forEach(([date, details]) => {
+        filteredDays.push({
+            ...details,
+            day: date,
+        });
     });
 
     // Sort by date to ensure chronological order
     filteredDays?.sort((a, b) => new Date(a?.date) - new Date(b?.date));
 
     filteredDays?.map((d, index) => {
+        d.dayName = getDayOfWeek(d.day);
         if (index <= 1) {
             d.dayName = index === 0 ? 'Today' : 'Tomorrow';
         }
@@ -122,43 +122,18 @@ function filterNext7Days(departmentData) {
         ...departmentData,
         next7days: filteredDays,
     };
-    delete result.days;
+    // delete result.days;
 
     return result;
 }
 
 // rewrite the hours-by-week into one long list of days
 function convertWeeksToDays(department) {
-    // Define the order of days for consistent sorting
-    const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-    if (department?.weeks && Array.isArray(department?.weeks)) {
-        const allDays = [];
-
-        department?.weeks?.forEach(week => {
-            dayOrder?.forEach(dayName => {
-                if (week[dayName]) {
-                    // Add day name as a property for easier identification
-                    const dayData = {
-                        dayName: dayName,
-                        ...week[dayName],
-                    };
-                    allDays?.push(dayData);
-                }
-            });
-        });
-
-        delete department?.weeks;
-        allDays?.sort((a, b) => new Date(a?.date) - new Date(b?.date));
-        department.days = allDays;
-    }
-
     let result = department;
     /* istanbul ignore else */
-    if (!!department?.days) {
-        result = filterNext7Days(department);
+    if (!!department?.dates) {
+        result = renameDays(department);
     }
-
     return result;
 }
 
