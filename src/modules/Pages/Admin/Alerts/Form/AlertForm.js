@@ -915,7 +915,6 @@ export const AlertForm = ({ actions, alertLoading, alertResponse, alertStatus, d
                                 })}
                                 <InputLabel>
                                     <Checkbox
-                                        checked
                                         title={'Hide from other systems'}
                                         className={`${'disabledCheckbox'}`}
                                         disabled
