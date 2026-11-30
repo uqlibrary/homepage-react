@@ -6,8 +6,6 @@ import Alert from '@mui/material/Alert';
 import Link from '@mui/material/Link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import Typography from '@mui/material/Typography';
 
 import { StandardPage } from 'modules/SharedComponents/Toolbox/StandardPage';
@@ -24,12 +22,7 @@ const { received } = locale;
 // what anything costs.
 export const PAYING_TYPES = [MEMBERSHIP_TYPES.COMMUNITY, MEMBERSHIP_TYPES.ALUMNI_FRIENDS];
 
-// The types shown the entitlements acknowledgement.
-export const ACKNOWLEDGING_TYPES = [MEMBERSHIP_TYPES.ALUMNI, MEMBERSHIP_TYPES.ALUMNI_NEW];
-
 export const canPay = membership => PAYING_TYPES.includes(membership?.type);
-
-export const mustAcknowledge = membership => ACKNOWLEDGING_TYPES.includes(membership?.type);
 
 export const MembershipReceived = ({ actions, membership, membershipLoading, membershipError }) => {
     const { id } = useParams();
@@ -114,35 +107,6 @@ export const MembershipReceived = ({ actions, membership, membershipLoading, mem
                             </Link>
                         </Typography>
                     </Alert>
-                )}
-
-                {!!mustAcknowledge(membership) && (
-                    <Box sx={{ marginTop: 2 }}>
-                        <FormControlLabel
-                            control={<Checkbox id="plsconf" inputProps={{ 'data-testid': 'membership-alumni-ack' }} />}
-                            label={
-                                <>
-                                    {received.alumniAcknowledgement.before}
-                                    <a
-                                        href={received.alumniAcknowledgement.servicesUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {received.alumniAcknowledgement.servicesLabel}
-                                    </a>
-                                    {received.alumniAcknowledgement.middle}
-                                    <a
-                                        href={received.alumniAcknowledgement.listedUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {received.alumniAcknowledgement.listedLabel}
-                                    </a>
-                                    {received.alumniAcknowledgement.after}
-                                </>
-                            }
-                        />
-                    </Box>
                 )}
 
                 {!!isPaying && (
