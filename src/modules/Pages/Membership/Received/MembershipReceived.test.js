@@ -1,13 +1,12 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import { mui1theme } from 'config';
 
 import { MEMBERSHIP_TYPES } from '../membershipFieldRules';
 import locale from '../membership.locale';
-import MembershipReceived, { canPay, mustAcknowledge } from './MembershipReceived';
+import MembershipReceived, { canPay } from './MembershipReceived';
 
 const { received } = locale;
 
@@ -207,37 +206,19 @@ describe('MembershipReceived', () => {
         });
     });
 
-    describe('the alumni acknowledgement', () => {
-        it('is shown to an alumni applicant', () => {
-            setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.ALUMNI } });
+    // The form already asks alumni to accept the services and policies, so this page is only a confirmation.
+    // A second checkbox here did nothing when ticked and left applicants unsure whether they had finished.
+    describe('alumni applicants', () => {
+        it.each([MEMBERSHIP_TYPES.ALUMNI, MEMBERSHIP_TYPES.ALUMNI_NEW])(
+            'shows %s a confirmation with no checkbox to tick',
+            type => {
+                setup({ membership: { id: 'abc-123', type } });
 
-            expect(screen.getByTestId('membership-alumni-ack')).toBeInTheDocument();
-            expect(screen.getByRole('link', { name: received.alumniAcknowledgement.servicesLabel })).toHaveAttribute(
-                'href',
-                received.alumniAcknowledgement.servicesUrl,
-            );
-        });
-
-        it('is shown to a new alumni applicant', () => {
-            setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.ALUMNI_NEW } });
-
-            expect(screen.getByTestId('membership-alumni-ack')).toBeInTheDocument();
-        });
-
-        it('can be ticked', async () => {
-            setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.ALUMNI } });
-
-            const checkbox = screen.getByTestId('membership-alumni-ack');
-            await userEvent.click(checkbox);
-
-            expect(checkbox).toBeChecked();
-        });
-
-        it('is not shown to a type it does not apply to', () => {
-            setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.COMMUNITY } });
-
-            expect(screen.queryByTestId('membership-alumni-ack')).not.toBeInTheDocument();
-        });
+                expect(screen.getByTestId('membership-received')).toHaveTextContent(received.thankYou);
+                expect(screen.getByTestId('membership-received-notified')).toHaveTextContent(received.notifiedByEmail);
+                expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+            },
+        );
     });
 
     describe('helpers', () => {
@@ -247,13 +228,6 @@ describe('MembershipReceived', () => {
             expect(canPay({ type: MEMBERSHIP_TYPES.ALUMNI })).toBe(false);
             expect(canPay({ type: MEMBERSHIP_TYPES.FRYER })).toBe(false);
             expect(canPay(null)).toBe(false);
-        });
-
-        it('knows which types acknowledge their entitlements', () => {
-            expect(mustAcknowledge({ type: MEMBERSHIP_TYPES.ALUMNI })).toBe(true);
-            expect(mustAcknowledge({ type: MEMBERSHIP_TYPES.ALUMNI_NEW })).toBe(true);
-            expect(mustAcknowledge({ type: MEMBERSHIP_TYPES.COMMUNITY })).toBe(false);
-            expect(mustAcknowledge(null)).toBe(false);
         });
     });
 
