@@ -762,6 +762,26 @@ describe('DlorForm', () => {
         document.body.removeChild(siteHeader);
     });
 
+    it('requires file size units for downloadable objects', () => {
+        renderForm({
+            formDefaults: {
+                ...validFormDefaults,
+                object_link_file_type: 'pdf',
+            },
+        });
+
+        advanceToStep(2);
+        const linkInteractionSelect = screen.getByTestId('object-link-interaction-type');
+        fireEvent.mouseDown(linkInteractionSelect.querySelector('[role="combobox"]'));
+        fireEvent.click(screen.getByRole('option', { name: /can Download/i }));
+        fireEvent.change(getFieldInput('object-link-size-amount'), {
+            target: { value: '2.5' },
+        });
+        fireEvent.click(screen.getByTestId('dlor-form-next-button'));
+
+        expect(screen.getByTestId('admin-dlor-save-button-submit')).toBeDisabled();
+    });
+
     it('opens the team editor for an edited object and preserves its team contact fields', () => {
         renderForm({
             mode: 'edit',
