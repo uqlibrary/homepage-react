@@ -1854,6 +1854,50 @@ describe('BookableSpacesList campus selection', () => {
         expect(restoredSpace.space_id).toBe(201);
     });
 
+    // Flying on every re-sort made a loop: the flight ended, the map reported its centre, the list re-sorted
+    // and the map flew again, about every 0.4 seconds, so the map flickered from page load.
+    it('flies to the saved space only once, even when the list is re-sorted', async () => {
+        window.localStorage.setItem('bookableSpacesSelectedSpaceId', '201');
+
+        rtlRender(
+            <WithRouter route="/spaces/mapresults" initialEntries={['/spaces/mapresults']}>
+                <BookableSpacesList {...baseProps} />
+            </WithRouter>,
+        );
+
+        await waitFor(() => expect(mockFlyToSpace).toHaveBeenCalledTimes(1));
+        const sortedBefore = mockSidebarListRender.mock.calls.at(-1)[0].filteredSpaceLocations;
+
+        // A centre near Gatton puts Gatton first, so the list is re-sorted.
+        act(() => {
+            mockMapRender.mock.calls.at(-1)[0].onMapCenterChange({ space_latitude: -27.55, space_longitude: 152.34 });
+        });
+
+        await waitFor(() =>
+            expect(mockSidebarListRender.mock.calls.at(-1)[0].filteredSpaceLocations).not.toBe(sortedBefore),
+        );
+        expect(mockFlyToSpace).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not re-sort the list when the map moves without changing which campus is nearest', async () => {
+        rtlRender(
+            <WithRouter route="/spaces/mapresults" initialEntries={['/spaces/mapresults']}>
+                <BookableSpacesList {...baseProps} />
+            </WithRouter>,
+        );
+
+        await waitFor(() => expect(mockSidebarListRender).toHaveBeenCalled());
+        const sortedBefore = mockSidebarListRender.mock.calls.at(-1)[0].filteredSpaceLocations;
+
+        // Still much closer to St Lucia than to Gatton.
+        act(() => {
+            mockMapRender.mock.calls.at(-1)[0].onMapCenterChange({ space_latitude: -27.5, space_longitude: 152.9 });
+        });
+
+        await waitFor(() => expect(mockMapRender.mock.calls.at(-1)[0].centreLatLong.space_longitude).toBe(152.9));
+        expect(mockSidebarListRender.mock.calls.at(-1)[0].filteredSpaceLocations).toBe(sortedBefore);
+    });
+
     it('clears a stale saved space id that no longer matches any visible space', async () => {
         window.localStorage.setItem('bookableSpacesSelectedSpaceId', '999');
 

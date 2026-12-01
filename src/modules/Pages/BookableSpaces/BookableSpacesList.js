@@ -1461,6 +1461,7 @@ export const BookableSpacesList = ({
     }, [bookableSpacesRoomList?.data?.locations, correctedCampusId, selectedCampus]);
 
     const activeMapCentre = liveMapCentre;
+    const hasFlownToSavedSpaceRef = React.useRef(false);
 
     const campusDistanceLookup = React.useMemo(() => {
         const campusCoordinates = {};
@@ -1520,6 +1521,22 @@ export const BookableSpacesList = ({
         [campusDistanceLookup],
     );
 
+    // The list is sorted by each campus's distance from the map centre, so a new centre only changes the
+    // order when it changes which campuses are nearest. The map reports a new centre every time it stops
+    // moving; re-sorting on each one gives the map a new array, and the map then redraws every marker.
+    const campusOrderFromCentre = React.useMemo(() => {
+        if (!activeMapCentre) {
+            return '';
+        }
+        return Object.keys(campusDistanceLookup)
+            .sort((a, b) => getCampusDistanceKm(a, activeMapCentre) - getCampusDistanceKm(b, activeMapCentre))
+            .join('|');
+    }, [activeMapCentre, campusDistanceLookup, getCampusDistanceKm]);
+
+    // The centre the list was last sorted against. It moves on only when the campus order does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const sortCentre = React.useMemo(() => activeMapCentre, [campusOrderFromCentre]);
+
     // Memoize so that MazeMaps state changes (isMazeMapScriptReady, isMazeMapReady, mapContainer)
     // don't cause SidebarSpacesList to receive a new array reference and re-render unnecessarily.
     const sortedSpaceLocations = React.useMemo(() => {
@@ -1548,8 +1565,8 @@ export const BookableSpacesList = ({
                 Gatton: 3,
             };
 
-            const aCampusDistance = getCampusDistanceKm(a?.space_campus_name, activeMapCentre);
-            const bCampusDistance = getCampusDistanceKm(b?.space_campus_name, activeMapCentre);
+            const aCampusDistance = getCampusDistanceKm(a?.space_campus_name, sortCentre);
+            const bCampusDistance = getCampusDistanceKm(b?.space_campus_name, sortCentre);
 
             const aCampusOrder = fallbackCampusPriority[a?.space_campus_name] ?? Number.MAX_SAFE_INTEGER;
             const bCampusOrder = fallbackCampusPriority[b?.space_campus_name] ?? Number.MAX_SAFE_INTEGER;
@@ -1580,7 +1597,7 @@ export const BookableSpacesList = ({
         selectedLibrary,
         showFavouriteSpacesOnly,
         isLoggedIn,
-        activeMapCentre,
+        sortCentre,
         getCampusDistanceKm,
     ]);
 
@@ -1613,7 +1630,12 @@ export const BookableSpacesList = ({
             setExpandedSpaceId(Number(savedSelectedSpaceId));
         }
 
-        mapRef.current?.flyToSpace(selectedSpace, ZOOM_IN_TO_LIBRARY);
+        // Fly to the saved space once, when the map first becomes ready. Flying again on every re-sort makes
+        // a loop: the flight ends, the map reports its centre, the list re-sorts and this flies again.
+        if (!hasFlownToSavedSpaceRef.current) {
+            hasFlownToSavedSpaceRef.current = true;
+            mapRef.current?.flyToSpace(selectedSpace, ZOOM_IN_TO_LIBRARY);
+        }
     }, [
         BOOKABLE_SPACES_SELECTED_SPACE_STORAGE_KEY,
         expandedSpaceId,

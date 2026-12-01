@@ -499,6 +499,25 @@ const BookableSpacesMap = React.forwardRef(
             // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [isMazeMapScriptReady, mapContainer, isMazeMapAvailable, disableMazeMap]);
 
+        // What the markers depend on: which spaces are shown, where, on which floor, and which are favourites.
+        // The parent re-sorts the list as the map moves, and redrawing all the markers for a new order makes
+        // the map flicker, so the order is ignored.
+        const markerSignature = React.useMemo(() => {
+            const favouriteIds = new Set((spacesFavouritesList || []).map(fav => fav.space_id));
+            return (sortedSpaceLocations || [])
+                .map(space =>
+                    [
+                        space.space_id,
+                        space.space_latitude,
+                        space.space_longitude,
+                        space.space_zlevel,
+                        favouriteIds.has(space.space_id),
+                    ].join(':'),
+                )
+                .sort()
+                .join('|');
+        }, [sortedSpaceLocations, spacesFavouritesList]);
+
         /* istanbul ignore next */
         React.useEffect(() => {
             /* istanbul ignore next */
@@ -601,7 +620,7 @@ const BookableSpacesMap = React.forwardRef(
                     mazeMarkersRef.current.set(mapPoint.space_id, { marker, markerEl });
                 });
             // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, [sortedSpaceLocations, isMazeMapReady]);
+        }, [markerSignature, isMazeMapReady]);
 
         /* istanbul ignore next */
         if (!isMazeMapAvailable) {

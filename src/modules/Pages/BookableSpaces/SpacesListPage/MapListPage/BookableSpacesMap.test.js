@@ -565,6 +565,88 @@ describe('BookableSpacesMap', () => {
         expect(document.querySelector('.selected-marker')).toBe(markerEls()[0]);
     });
 
+    describe('redrawing markers', () => {
+        const firstRoom = {
+            space_id: 100,
+            space_name: 'First room',
+            space_latitude: '-27.47',
+            space_longitude: '153.0',
+            space_campus_name: 'St Lucia',
+            space_zlevel: 1,
+        };
+        const secondRoom = {
+            space_id: 200,
+            space_name: 'Second room',
+            space_latitude: '-27.48',
+            space_longitude: '153.01',
+            space_campus_name: 'St Lucia',
+            space_zlevel: 1,
+        };
+        const centre = {
+            space_latitude: -27.47,
+            space_longitude: 153.0,
+            space_campus_name: 'St Lucia',
+            space_zlevel: 1,
+        };
+
+        const renderMap = props => (
+            <WithRouter>
+                <BookableSpacesMap onMarkerClick={jest.fn()} centreLatLong={centre} {...props} />
+            </WithRouter>
+        );
+
+        const loadMap = async () => {
+            act(() => {
+                document.querySelector('script[src*="mazemap.min.js"]').onload();
+            });
+            await waitFor(() => expect(latestMockMapInstance).not.toBeNull());
+            act(() => {
+                latestMockMapInstance.listeners.load();
+            });
+        };
+
+        const markerEls = () => Array.from(document.querySelectorAll('[role="img"]'));
+
+        // The list is re-sorted as the map moves. Redrawing every marker for a new order made the map flicker.
+        it('keeps the same markers when the spaces only change order', async () => {
+            const { rerender } = rtlRender(
+                renderMap({ sortedSpaceLocations: [firstRoom, secondRoom], spacesFavouritesList: [] }),
+            );
+            await loadMap();
+            await waitFor(() => expect(markerEls()).toHaveLength(2));
+            const originalMarkers = markerEls();
+
+            rerender(renderMap({ sortedSpaceLocations: [secondRoom, firstRoom], spacesFavouritesList: [] }));
+
+            // The same element instances, not new ones that look the same.
+            expect(markerEls()).toHaveLength(2);
+            originalMarkers.forEach(marker => expect(marker.isConnected).toBe(true));
+        });
+
+        it('redraws the markers when a space becomes a favourite', async () => {
+            const { rerender } = rtlRender(
+                renderMap({ sortedSpaceLocations: [firstRoom, secondRoom], spacesFavouritesList: [] }),
+            );
+            await loadMap();
+            await waitFor(() => expect(markerEls()).toHaveLength(2));
+            const originalMarkers = markerEls();
+
+            rerender(
+                renderMap({ sortedSpaceLocations: [firstRoom, secondRoom], spacesFavouritesList: [{ space_id: 200 }] }),
+            );
+
+            await waitFor(() => originalMarkers.forEach(marker => expect(marker.isConnected).toBe(false)));
+            expect(markerEls()).toHaveLength(2);
+        });
+
+        it('draws no markers when there are no spaces or favourites', async () => {
+            rtlRender(renderMap({ sortedSpaceLocations: undefined, spacesFavouritesList: undefined }));
+            await loadMap();
+
+            expect(markerEls()).toHaveLength(0);
+        });
+    });
+
     it('reports the live map centre when the map moves', async () => {
         const onMapCenterChange = jest.fn();
 
