@@ -182,11 +182,12 @@ test.describe('Membership terms & consent', () => {
         await page.getByTestId('accept_mandatory_terms-input').check();
         await page.getByTestId('membership-form-submit').click();
 
-        // Alumni does not pay, so a successful submit lands on the received page with the entitlements
-        // acknowledgement it shows to alumni applicants.
+        // Alumni does not pay, so a successful submit lands on the received page. The form's checkbox already
+        // covered the terms, so the received page only confirms and asks for nothing more.
         await expect(page).toHaveURL(/\/membership\/received\//);
         await expect(page.getByTestId('membership-received')).toBeVisible();
-        await expect(page.getByTestId('membership-alumni-ack')).toBeVisible();
+        await expect(page.getByTestId('membership-received-notified')).toBeVisible();
+        await expect(page.getByTestId('membership-received').getByRole('checkbox')).toHaveCount(0);
     });
 
     test('a community applicant agrees by submitting, with no checkbox', async ({ page }) => {
