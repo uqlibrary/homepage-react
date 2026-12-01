@@ -1852,6 +1852,7 @@ describe('BookableSpacesList campus selection', () => {
         await waitFor(() => expect(mockFlyToSpace).toHaveBeenCalled());
         const [restoredSpace] = mockFlyToSpace.mock.calls.at(-1);
         expect(restoredSpace.space_id).toBe(201);
+        expect(mockFlyToSpace).toHaveBeenCalledTimes(1);
     });
 
     it('clears a stale saved space id that no longer matches any visible space', async () => {
