@@ -4,7 +4,6 @@ const { resolve, join } = require('path');
 const webpack = require('webpack');
 const TerserPlugin = require('terser-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
-const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const chalk = require('chalk');
 const ProgressBarPlugin = require('progress-bar-webpack-plugin');
 // const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
@@ -78,16 +77,19 @@ const currentCommitHash = execSync('git rev-parse --short HEAD').toString().trim
 
 const webpackConfig = {
     mode: 'production',
+    experiments: {
+        css: true,
+    },
     // The entry file. All your app roots from here.
     entry: {
         browserUpdate: join(__dirname, 'public', 'browser-update.js'),
         main: resolve(__dirname, './src/index.js'),
-        vendor: ['react', 'react-dom', 'redux', 'react-redux', 'moment'],
     },
     // Where you want the output to go
     output: {
         path: resolve(__dirname, './dist/', config.basePath),
         filename: `frontend-js/${currentCommitHash}/[name]-[contenthash].min.js`,
+        cssFilename: `frontend-css/${currentCommitHash}/[name]-[contenthash].min.css`,
         publicPath: config.publicPath,
         // assetModuleFilename: 'images/[hash][ext][query]', // TBD
     },
@@ -120,10 +122,12 @@ const webpackConfig = {
                 {
                     from: resolve(__dirname, 'public', '404.js'),
                     to: resolve(__dirname, './dist/', config.basePath),
+                    toType: 'dir',
                 },
                 {
                     from: resolve(__dirname, 'public', 'vendor', 'mazemap'),
                     to: resolve(__dirname, './dist/', config.basePath, 'vendor', 'mazemap'),
+                    toType: 'dir',
                 },
             ],
         }),
@@ -133,10 +137,6 @@ const webpackConfig = {
             )} (It took :elapsed seconds to build)\n`,
             clear: false,
         }),
-        new MiniCssExtractPlugin({
-            filename: `frontend-css/${currentCommitHash}/[name]-[contenthash].min.css`,
-        }),
-
         // plugin for passing in data to the js, like what NODE_ENV we are in.
         new webpack.DefinePlugin({
             __DEVELOPMENT__: !process.env.CI_BRANCH, // always production build on CI
@@ -195,6 +195,14 @@ const webpackConfig = {
             automaticNameDelimiter: '-',
             minChunks: 5,
             minSize: 40000,
+            cacheGroups: {
+                defaultVendors: {
+                    test: /[\\/]node_modules[\\/]/,
+                    minChunks: 2,
+                    priority: -10,
+                    reuseExistingChunk: true,
+                },
+            },
         },
         minimize: true,
         minimizer: [
@@ -211,7 +219,7 @@ const webpackConfig = {
     module: {
         rules: [
             {
-                test: /\.js?$/,
+                test: /\.[jt]sx?$/,
                 include: [resolve(__dirname, 'src')],
                 exclude: [/node_modules/, /custom_modules/, '/src/mocks/'],
                 use: {
@@ -222,8 +230,9 @@ const webpackConfig = {
                 },
             },
             {
-                test: /\.scss/,
-                use: [MiniCssExtractPlugin.loader, 'css-loader', 'sass-loader'],
+                test: /\.s[ac]ss$/i,
+                type: 'css/auto',
+                use: ['sass-loader'],
             },
             {
                 test: /\.(jpe?g|png|gif|svg)$/i,
@@ -238,7 +247,7 @@ const webpackConfig = {
     resolve: {
         descriptionFiles: ['package.json'],
         enforceExtension: false,
-        extensions: ['.jsx', '.js', '.json'],
+        extensions: ['.jsx', '.js', '.ts', '.tsx', '.json'],
         modules: ['src', 'node_modules', 'custom_modules'],
         alias: {
             '@material-ui/styles': resolve(__dirname, 'node_modules', '@material-ui/styles'),

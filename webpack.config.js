@@ -22,6 +22,9 @@ const publicPath = '';
 
 module.exports = {
     mode: 'development',
+    experiments: {
+        css: true,
+    },
     context: resolve(__dirname),
     // Source maps off under e2e (PW_IS_RUNNING) to save dev-server memory and build time; istanbul maps
     // coverage to source via the instrumentation itself, so no webpack source map is needed under cc.
@@ -89,13 +92,13 @@ module.exports = {
     module: {
         rules: [
             {
-                test: /\.js?$/,
+                test: /\.[jt]sx?$/,
                 include: [resolve(__dirname, 'src')],
                 exclude: [/node_modules/, /custom_modules/, '/src/mocks/'],
                 use: {
                     loader: 'babel-loader',
                     options: {
-                        presets: ['@babel/preset-env', '@babel/preset-react'],
+                        presets: ['@babel/preset-env', '@babel/preset-react', '@babel/preset-typescript'],
                         plugins: [
                             '@babel/plugin-proposal-export-default-from',
                             enableFastRefresh && 'react-refresh/babel',
@@ -107,23 +110,18 @@ module.exports = {
                 },
             },
             {
-                test: /\.css/,
-                use: ['style-loader', 'css-loader'],
-            },
-            {
-                test: /\.scss|\.styl/,
+                test: /\.s[ac]ss$/i,
                 include: [resolve(__dirname, 'src')],
+                type: 'css/auto',
                 use: [
-                    'style-loader',
-                    'css-loader',
                     'postcss-loader',
                     {
                         loader: 'sass-loader',
                         options: {
                             sourceMap: true,
                             sassOptions: {
-                                includePaths: [resolve(__dirname, './src')],
-                                outputStyle: 'expanded',
+                                loadPaths: [resolve(__dirname, './src')],
+                                style: 'expanded',
                             },
                         },
                     },
@@ -187,7 +185,7 @@ module.exports = {
     resolve: {
         descriptionFiles: ['package.json'],
         enforceExtension: false,
-        extensions: ['.jsx', '.js', '.json'],
+        extensions: ['.jsx', '.js', '.ts', '.tsx', '.json'],
         modules: ['src', 'node_modules', 'custom_modules'],
         alias: {
             '@material-ui/styles': resolve(__dirname, 'node_modules', '@material-ui/styles'),
