@@ -1626,46 +1626,6 @@ describe('BookableSpacesList campus selection', () => {
         consoleError.mockRestore();
     });
 
-    it('updates the live map centre when the map reports a valid centre change', async () => {
-        rtlRender(
-            <WithRouter route="/spaces/mapresults" initialEntries={['/spaces/mapresults']}>
-                <BookableSpacesList {...baseProps} />
-            </WithRouter>,
-        );
-
-        await waitFor(() => expect(mockMapRender).toHaveBeenCalled());
-        const latestMapProps = mockMapRender.mock.calls.at(-1)[0];
-
-        act(() => {
-            latestMapProps.onMapCenterChange({ space_latitude: -27.5, space_longitude: 152.9 });
-        });
-
-        await waitFor(() => {
-            const updatedMapProps = mockMapRender.mock.calls.at(-1)[0];
-            expect(updatedMapProps.centreLatLong.space_latitude).toBe(-27.5);
-            expect(updatedMapProps.centreLatLong.space_longitude).toBe(152.9);
-        });
-    });
-
-    it('ignores an invalid map centre change instead of updating state', async () => {
-        rtlRender(
-            <WithRouter route="/spaces/mapresults" initialEntries={['/spaces/mapresults']}>
-                <BookableSpacesList {...baseProps} />
-            </WithRouter>,
-        );
-
-        await waitFor(() => expect(mockMapRender).toHaveBeenCalled());
-        const initialMapProps = mockMapRender.mock.calls.at(-1)[0];
-        const initialCentre = initialMapProps.centreLatLong;
-
-        act(() => {
-            initialMapProps.onMapCenterChange({ space_latitude: 'not-a-number', space_longitude: 152.9 });
-        });
-
-        const latestMapProps = mockMapRender.mock.calls.at(-1)[0];
-        expect(latestMapProps.centreLatLong).toBe(initialCentre);
-    });
-
     it('loads weekly hours, facility types and favourites when they have not been loaded yet', () => {
         rtlRender(
             <WithRouter route="/spaces/mapresults" initialEntries={['/spaces/mapresults']}>

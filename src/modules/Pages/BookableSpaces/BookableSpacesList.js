@@ -740,11 +740,17 @@ export const BookableSpacesList = ({
                 bookableSpacesRoomList?.data?.locations,
                 selectedCampus,
             );
-            !!locationOfCentreOfCampus && mapRef.current?.flyToSpace(locationOfCentreOfCampus);
+            if (locationOfCentreOfCampus) {
+                setLiveMapCentre(locationOfCentreOfCampus);
+                mapRef.current?.flyToSpace(locationOfCentreOfCampus);
+            }
         } else {
             // particular library chosen
             const libraryDetails = bookableSpacesRoomList?.data?.locations?.find(s => s.space_library_id === libraryId);
-            !!libraryDetails && mapRef.current?.flyToSpace(libraryDetails, ZOOM_IN_TO_LIBRARY);
+            if (libraryDetails) {
+                setLiveMapCentre(libraryDetails);
+                mapRef.current?.flyToSpace(libraryDetails, ZOOM_IN_TO_LIBRARY);
+            }
         }
     };
 
@@ -1949,15 +1955,6 @@ export const BookableSpacesList = ({
                                         onMarkerClick={handleMarkerClick}
                                         centreLatLong={activeMapCentre}
                                         onMapReady={setIsMapReady}
-                                        onMapCenterChange={nextCenter => {
-                                            if (
-                                                nextCenter &&
-                                                Number.isFinite(nextCenter.space_latitude) &&
-                                                Number.isFinite(nextCenter.space_longitude)
-                                            ) {
-                                                setLiveMapCentre(nextCenter);
-                                            }
-                                        }}
                                     />
                                 </div>
                             </StyledLayoutWrapper>
