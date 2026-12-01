@@ -323,6 +323,7 @@ export const BookableSpacesList = ({
     const useJourneyExperience = React.useMemo(() => !forceAdvanced, [forceAdvanced]);
 
     const mapRef = useRef(null);
+    const hasRestoredPersistedSpaceRef = useRef(false);
 
     const highlightPanel = space => {
         const spacePanel = document.querySelector(`#space-${space?.space_id} > div:first-of-type`);
@@ -1585,12 +1586,18 @@ export const BookableSpacesList = ({
     ]);
 
     React.useEffect(() => {
-        if (useJourneyExperience || !isMapReady || !sortedSpaceLocations?.length) {
+        if (
+            useJourneyExperience ||
+            hasRestoredPersistedSpaceRef.current ||
+            !isMapReady ||
+            !sortedSpaceLocations?.length
+        ) {
             return;
         }
 
         const savedSelectedSpaceId = getPersistedSelectedSpaceId();
         if (savedSelectedSpaceId === null) {
+            hasRestoredPersistedSpaceRef.current = true;
             return;
         }
 
@@ -1599,6 +1606,7 @@ export const BookableSpacesList = ({
         );
 
         if (!selectedSpace) {
+            hasRestoredPersistedSpaceRef.current = true;
             /* istanbul ignore else */
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.removeItem(BOOKABLE_SPACES_SELECTED_SPACE_STORAGE_KEY);
@@ -1606,6 +1614,7 @@ export const BookableSpacesList = ({
             setExpandedSpaceId(null);
             return;
         }
+        hasRestoredPersistedSpaceRef.current = true;
         /* istanbul ignore next */
         if (Number(expandedSpaceId) !== Number(savedSelectedSpaceId)) {
             // Guard only - likely never used
