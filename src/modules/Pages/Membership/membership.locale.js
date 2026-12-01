@@ -92,7 +92,7 @@ export default {
     received: {
         title: 'UQ Library Membership',
         thankYou: 'Thank you for your membership application.',
-        notifiedByEmail: 'You will be notified by email when your application has been processed by Library staff.',
+        notifiedByEmail: 'You will be notified by email when your application has been processed.',
         loadFailed: {
             reassure: 'Your application has been received, and Library staff can see it.',
             explain:
@@ -113,15 +113,6 @@ export default {
         paymentUnavailable:
             'This application requires payment, but the payment page could not be reached. Please contact the ' +
             'Library to arrange payment.',
-        alumniAcknowledgement: {
-            before: 'I acknowledge that I have read the ',
-            servicesLabel: 'Services for UQ Alumni',
-            servicesUrl: 'https://www.library.uq.edu.au/library-services/services-for-uq-alumni',
-            middle: ' and I am aware that access to databases is limited to those listed ',
-            listedLabel: 'here',
-            listedUrl: 'https://web.library.uq.edu.au/find-and-borrow/library-memberships/uq-alumni-membership',
-            after: '.',
-        },
         backToHomePage: {
             label: 'Back to UQ Library home page',
             url: 'https://www.library.uq.edu.au/',
