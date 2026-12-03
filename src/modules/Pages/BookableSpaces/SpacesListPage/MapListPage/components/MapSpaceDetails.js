@@ -113,13 +113,14 @@ const MapSpaceDetails = props => {
     const showHideSpacePanel = bookableSpace => {
         const spaceExtraElementsId = spaceId => `space-more-${spaceId}`;
         const togglePanelButtonElementId = spaceId => `toggle-panel-button-space-${spaceId}`;
-        const toggleSpace = () => {
-            onToggle?.(bookableSpace, isCollapsed);
+        const toggleSpace = event => {
+            onToggle?.(event, bookableSpace, isCollapsed);
         };
         return (
             <IconButton
                 id={togglePanelButtonElementId(bookableSpace?.space_id)}
                 data-testid={`space-${bookableSpace?.space_id}-toggle-panel-button`}
+                data-analytics-id={`space-${bookableSpace?.space_id}-toggle-panel-button`}
                 onClick={toggleSpace}
                 aria-label={
                     isCollapsed

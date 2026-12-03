@@ -151,6 +151,7 @@ const JourneySpaceDetailsView = ({
     showMap = true,
     bookingLinkTestId,
     onBookingClick,
+    onFavouriteToggleClick,
 }) => {
     const theme = useTheme();
     const isMobileView = useMediaQuery(theme.breakpoints.down('sm')); // must be called unconditionally
@@ -274,6 +275,7 @@ const JourneySpaceDetailsView = ({
                                             bookableSpace={selectedSpace}
                                             isFavourite={isFavourite}
                                             isDetailPage
+                                            onFavouriteToggleClick={onFavouriteToggleClick}
                                         />
                                     )}
                                 {(!narrowView || !!verticalView) && (
@@ -428,6 +430,7 @@ JourneySpaceDetailsView.propTypes = {
     showMap: PropTypes.bool,
     bookingLinkTestId: PropTypes.string,
     onBookingClick: PropTypes.func,
+    onFavouriteToggleClick: PropTypes.func,
 };
 
 export default React.memo(JourneySpaceDetailsView);

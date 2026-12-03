@@ -298,6 +298,49 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         unmount();
     });
 
+    it('tracks opening and closing the mobile results filters', () => {
+        rtlRender(
+            <WithRouter>
+                <JourneyResultsView {...defaultProps} intentSpaceLocations={[baseSpace]} />
+            </WithRouter>,
+        );
+
+        const button = screen.getByTestId('spaces-filter-show-hide-button');
+        expect(button).toHaveAttribute('data-analytics-id', 'spaces-filter-show-button');
+
+        fireEvent.click(button);
+        expect(button).toHaveAttribute('data-analytics-id', 'spaces-filter-hide-button');
+        fireEvent.click(button);
+        expect(button).toHaveAttribute('data-analytics-id', 'spaces-filter-show-button');
+
+        expect(window.dataLayer).toEqual([
+            {
+                event: 'library spaces click',
+                click_category: 'filters',
+                click_action: 'expand',
+                click_label: 'Show filters',
+                click_class: 'spaces-filter-show-button',
+                click_url: null,
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            },
+            {
+                event: 'library spaces click',
+                click_category: 'filters',
+                click_action: 'collapse',
+                click_label: 'Hide filters',
+                click_class: 'spaces-filter-hide-button',
+                click_url: null,
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            },
+        ]);
+    });
+
     it('shows a type description without adding body-description spacing when the body is absent', () => {
         rtlRender(
             <WithRouter>

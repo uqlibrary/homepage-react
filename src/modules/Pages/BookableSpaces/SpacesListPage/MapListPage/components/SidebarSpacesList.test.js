@@ -19,7 +19,7 @@ jest.mock('modules/Pages/BookableSpaces/SpacesListPage/MapListPage/components/Ma
             <button
                 type="button"
                 data-testid={`toggle-space-${bookableSpace?.space_id}`}
-                onClick={() => onToggle?.(bookableSpace, isExpanded)}
+                onClick={event => onToggle?.(event, bookableSpace, !isExpanded)}
             >
                 Toggle details
             </button>
@@ -106,7 +106,11 @@ describe('SidebarSpacesList', () => {
         expect(onSpaceSelect).toHaveBeenNthCalledWith(2, baseProps.filteredSpaceLocations[0]);
 
         fireEvent.click(screen.getByTestId('toggle-space-101'));
-        expect(onSpaceToggle).toHaveBeenCalledWith(baseProps.filteredSpaceLocations[0], true);
+        expect(onSpaceToggle).toHaveBeenCalledWith(
+            expect.anything(),
+            baseProps.filteredSpaceLocations[0],
+            false,
+        );
 
         expect(screen.getByTestId('space-101-details')).toBeInTheDocument();
     });
