@@ -378,8 +378,8 @@ export const DlorForm = ({
             thirdPanelErrorCount++;
 
         currentValues.object_link_interaction_type === linkInteractionTypeDOWNLOAD &&
-            !isValidNumber(currentValues?.object_link_size_amount) &&
-            !currentValues?.object_link_size_unit &&
+            (!isValidNumber(currentValues?.object_link_size_amount) ||
+                !validFileSizeUnits.includes(currentValues?.object_link_size_units)) &&
             thirdPanelErrorCount++;
         return thirdPanelErrorCount;
     }
@@ -1282,6 +1282,7 @@ export const DlorForm = ({
                                                     labelId="object_link_size_units"
                                                     id="object_link_size_units"
                                                     data-testid="object-link-size-units"
+                                                    required
                                                     value={formValues?.object_link_size_units}
                                                     onChange={handleChange('object_link_size_units')}
                                                 >
