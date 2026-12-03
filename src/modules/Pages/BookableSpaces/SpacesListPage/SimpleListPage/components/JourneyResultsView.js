@@ -14,6 +14,10 @@ import SpacesOutageNotice from 'modules/Pages/BookableSpaces/Shared/SpacesOutage
 import SpacesPagination from 'modules/Pages/BookableSpaces/Shared/SpacesPagination';
 import { serialiseJourneyUrl } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
 import SpaceOpenStatusChip from 'modules/Pages/BookableSpaces/Shared/SpaceOpenStatusChip';
+import {
+    getSpacesClickContext,
+    trackSpacesFilterGroupToggle,
+} from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
 
 import { getVisibleSpaceOutage } from 'modules/Pages/Admin/BookableSpaces/Spaces/Form/spaceOutageHelpers';
 
@@ -141,6 +145,42 @@ export const JourneyResultsView = ({
         setPage(prevPage => clampJourneyPage(prevPage, totalPages));
     }, [totalPages]);
 
+    const handleFilterToggle = React.useCallback(() => {
+        const isExpanded = handleJourneySidebarToggle();
+        const clickLabel = isExpanded ? 'Show filters' : 'Hide filters';
+        trackSpacesFilterGroupToggle({
+            isExpanded,
+            filterName: clickLabel,
+            clickClass: isExpanded ? 'spaces-filter-show-button' : 'spaces-filter-hide-button',
+            clickContext: getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            }),
+        });
+        setFiltersOpen(isExpanded);
+    }, [
+        campusList,
+        capacityFilterValue,
+        facilityTypeList,
+        filteredFacilityTypeList,
+        librariesForCampus,
+        maximumSpaceCapacity,
+        minimumSpaceCapacity,
+        selectedCampus,
+        selectedFacilityTypes,
+        selectedLibrary,
+        showFavouriteSpacesOnly,
+    ]);
+
     React.useEffect(() => {
         const scrollContainer = document.getElementById('content-container');
 
@@ -190,8 +230,9 @@ export const JourneyResultsView = ({
         >
             <StyledFilterShowHideButton
                 ref={filterToggleRef}
-                onClick={() => setFiltersOpen(handleJourneySidebarToggle())}
+                onClick={handleFilterToggle}
                 data-testid="spaces-filter-show-hide-button"
+                data-analytics-id={filtersOpen ? 'spaces-filter-hide-button' : 'spaces-filter-show-button'}
                 title={filtersOpen ? 'Hide filters' : 'Show filters'}
                 aria-label={filtersOpen ? 'Hide filters' : 'Show filters'}
                 aria-expanded={filtersOpen}

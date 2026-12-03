@@ -444,8 +444,7 @@ describe('BookableSpacesList campus selection', () => {
                 currentTarget: {
                     getAttribute: attribute =>
                         ({
-                            href: '/spaces/detail/st-lucia-space-uuid',
-                            'data-testid': 'space-101-map-popup',
+                            'data-analytics-id': 'space-101-map-popup',
                         })[attribute] || null,
                 },
             },
@@ -585,6 +584,101 @@ describe('BookableSpacesList campus selection', () => {
                 click_space_name: 'St Lucia space',
             }),
         );
+    });
+
+    it('tracks expanding and collapsing a room from its map-list chevron', async () => {
+        delete window.dataLayer;
+
+        rtlRender(
+            <WithRouter route="/spaces/mapresults" initialEntries={['/spaces/mapresults']}>
+                <BookableSpacesList {...baseProps} />
+            </WithRouter>,
+        );
+
+        await waitFor(() => expect(mockSidebarListRender).toHaveBeenCalled());
+        const latestSidebarListProps = mockSidebarListRender.mock.calls.at(-1)[0];
+        const space = baseProps.bookableSpacesRoomList.data.locations[0];
+        const toggle = {
+            textContent: '',
+            getAttribute: attribute =>
+                ({
+                    'aria-label': 'Show more information about Space 101',
+                    'data-analytics-id': 'space-101-toggle-panel-button',
+                })[attribute] || null,
+        };
+
+        act(() => {
+            latestSidebarListProps.onSpaceToggle({ currentTarget: toggle }, space, true);
+        });
+
+        expect(window.dataLayer.at(-1)).toEqual({
+            event: 'library spaces click',
+            click_category: 'space',
+            click_action: 'expand',
+            click_label: 'Show more information about Space 101',
+            click_class: 'space-101-toggle-panel-button',
+            click_url: null,
+            click_space_name: 'St Lucia space',
+            click_campus: 'All campuses',
+            click_library: 'All libraries',
+            click_active_filters: {},
+        });
+
+        act(() => {
+            latestSidebarListProps.onSpaceToggle(
+                {
+                    currentTarget: {
+                        ...toggle,
+                        getAttribute: attribute =>
+                            ({
+                                'aria-label': 'Show fewer details for Space 101',
+                                'data-analytics-id': 'space-101-toggle-panel-button',
+                            })[attribute] || null,
+                    },
+                },
+                space,
+                false,
+            );
+        });
+
+        expect(window.dataLayer.at(-1)).toEqual(
+            expect.objectContaining({
+                click_action: 'collapse',
+                click_label: 'Show fewer details for Space 101',
+                click_class: 'space-101-toggle-panel-button',
+            }),
+        );
+
+        act(() => {
+            latestSidebarListProps.onSpaceToggle(
+                {
+                    currentTarget: {
+                        ...toggle,
+                        textContent: 'Toggle space details',
+                        getAttribute: attribute =>
+                            (attribute === 'data-analytics-id' ? 'space-101-toggle-panel-button' : null),
+                    },
+                },
+                space,
+                true,
+            );
+        });
+        expect(window.dataLayer.at(-1).click_label).toBe('Toggle space details');
+
+        act(() => {
+            latestSidebarListProps.onSpaceToggle(
+                {
+                    currentTarget: {
+                        ...toggle,
+                        getAttribute: attribute =>
+                            (attribute === 'data-analytics-id' ? 'space-101-toggle-panel-button' : null),
+                    },
+                },
+                space,
+                true,
+            );
+        });
+        expect(window.dataLayer.at(-1).click_label).toBe('St Lucia space');
     });
 
     it('uses default view and handles unavailable room and article data while loading', () => {

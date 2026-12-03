@@ -12,7 +12,9 @@ import { useTitle } from 'hooks';
 import JourneyBreadcrumbs from '../SpacesListPage/SimpleListPage/components/JourneyBreadcrumbs';
 import {
     getSpacesClickContext,
+    getSpacesSpaceName,
     trackSpacesBookingClick,
+    trackSpacesFavouriteClick,
     trackSpacesPageView,
 } from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
 import { readJourneyLiveFilterState } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
@@ -56,7 +58,7 @@ export const BookableSpacesDetailPage = ({
     const pageTitle = spaceName ? `Space Details - ${spaceName} - UQ Library` : 'Space Details - UQ Library';
     useTitle(pageTitle);
     const spaceRequestStateRef = React.useRef({ spaceUuid: null, loadingObserved: false });
-    const handleBookingClick = event => {
+    const getDetailClickContext = React.useCallback(() => {
         const filterState = readJourneyLiveFilterState() || {};
         const currentSpace = bookableSpaceGetResult?.data;
         const locations = [
@@ -82,7 +84,7 @@ export const BookableSpacesDetailPage = ({
         });
 
         const selectedCapacityRange = filterState.capacityFilterValue;
-        const clickContext = getSpacesClickContext({
+        return getSpacesClickContext({
             selectedCampus: Number(filterState.selectedCampus ?? 0),
             campusList: Array.from(campuses.values()),
             selectedLibrary: Number(filterState.selectedLibrary ?? 0),
@@ -95,6 +97,11 @@ export const BookableSpacesDetailPage = ({
             maximumSpaceCapacity: Number.MAX_SAFE_INTEGER,
             showFavouriteSpacesOnly: filterState.showFavouriteSpacesOnly === true,
         });
+    }, [bookableSpaceGetResult?.data, bookableSpacesRoomList?.data?.locations, facilityTypeList]);
+
+    const handleBookingClick = event => {
+        const currentSpace = bookableSpaceGetResult?.data;
+        const clickContext = getDetailClickContext();
         const link = event.currentTarget;
 
         trackSpacesBookingClick({
@@ -102,6 +109,18 @@ export const BookableSpacesDetailPage = ({
             clickClass: link.getAttribute('data-analytics-id'),
             clickUrl: link.getAttribute('href'),
             clickContext,
+        });
+    };
+    const handleFavouriteToggleClick = (event, { bookableSpace, isFavourite }) => {
+        const button = event.currentTarget;
+
+        trackSpacesFavouriteClick({
+            isFavourite,
+            click_label: button.getAttribute('aria-label'),
+            click_class: button.getAttribute('data-testid'),
+            click_url: null,
+            click_space_name: getSpacesSpaceName(bookableSpace),
+            ...getDetailClickContext(),
         });
     };
 
@@ -248,6 +267,7 @@ export const BookableSpacesDetailPage = ({
                                     verticalView={false}
                                     bookingLinkTestId={`space-${bookableSpaceGetResult?.data?.space_id}-details-booking-link`}
                                     onBookingClick={handleBookingClick}
+                                    onFavouriteToggleClick={handleFavouriteToggleClick}
                                     isFavourite={spacesFavouritesList?.some(
                                         fav => fav.space_id === bookableSpaceGetResult?.data?.space_id,
                                     )}

@@ -48,7 +48,11 @@ describe('MapSpaceDetails collapsed summary', () => {
         expect(onBookingClick).toHaveBeenCalledTimes(1);
         expect(onBookingClick.mock.calls[0][1]).toMatchObject({ space_id: 42 });
         fireEvent.click(screen.getByTestId('space-42-toggle-panel-button'));
-        expect(onToggle).toHaveBeenCalledWith(expect.objectContaining({ space_id: 42 }), true);
+        expect(onToggle).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ space_id: 42 }),
+            true,
+        );
     });
 
     it('uses the default booking link id when no analytics id is provided', () => {

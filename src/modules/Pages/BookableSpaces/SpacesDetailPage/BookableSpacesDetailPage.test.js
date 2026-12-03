@@ -17,11 +17,28 @@ jest.mock('modules/Pages/BookableSpaces/SpacesListPage/MapListPage/components/Jo
 
     return {
         __esModule: true,
-        default: ({ selectedSpace, isFavourite, showMap, bookingLinkTestId, onBookingClick }) => (
+        default: ({
+            selectedSpace,
+            isFavourite,
+            showMap,
+            bookingLinkTestId,
+            onBookingClick,
+            onFavouriteToggleClick,
+        }) => (
             <div data-testid="journey-space-details-view">
                 <span>{selectedSpace?.space_name}</span>
                 <span data-testid="is-favourite-value">{String(Boolean(isFavourite))}</span>
                 {showMap ? <span data-testid="show-map">map</span> : null}
+                <button
+                    type="button"
+                    aria-label={isFavourite ? 'Unfavourite Space' : 'Add to Favourites'}
+                    data-testid={`space-${selectedSpace?.space_id}-detail-${isFavourite ? 'un' : ''}favourite`}
+                    onClick={event =>
+                        onFavouriteToggleClick?.(event, { bookableSpace: selectedSpace, isFavourite })
+                    }
+                >
+                    Favourite
+                </button>
                 <BookingLink
                     bookableSpace={selectedSpace}
                     analyticsId={bookingLinkTestId}
@@ -161,6 +178,59 @@ describe('Spaces Detail', () => {
                 click_campus: 'All campuses',
                 click_library: 'All libraries',
                 click_active_filters: {},
+            }),
+        );
+    });
+
+    it('tracks adding and removing the detail-page space from favourites', () => {
+        const favouriteSpace = buildDetailResult({
+            space_type_details: { space_type_name: 'Training room' },
+            space_name: '621',
+        });
+        const { rerender } = setup({
+            bookableSpaceGetResult: favouriteSpace,
+            spacesFavouritesList: [],
+        });
+
+        fireEvent.click(screen.getByTestId('space-42-detail-favourite'));
+
+        expect(window.dataLayer.at(-1)).toEqual({
+            event: 'library spaces click',
+            click_category: 'space',
+            click_action: 'select',
+            click_url: null,
+            click_label: 'Add to Favourites',
+            click_class: 'space-42-detail-favourite',
+            click_space_name: 'Training room 621',
+            click_campus: 'All campuses',
+            click_library: 'All libraries',
+            click_active_filters: {},
+        });
+
+        rerender(
+            <WithRouter route="/spaces/details/:spaceUuid" initialEntries={['/spaces/details/space-1']}>
+                <BookableSpacesDetailPage
+                    actions={defaultActions}
+                    weeklyHours={{ locations: [] }}
+                    weeklyHoursLoading={false}
+                    weeklyHoursError={false}
+                    bookableSpaceGetting={false}
+                    bookableSpaceGetError={false}
+                    bookableSpaceGetResult={favouriteSpace}
+                    spacesFavouritesList={[{ space_id: 42 }]}
+                    spacesFavouritesError={false}
+                />
+            </WithRouter>,
+        );
+
+        fireEvent.click(screen.getByTestId('space-42-detail-unfavourite'));
+
+        expect(window.dataLayer.at(-1)).toEqual(
+            expect.objectContaining({
+                click_action: 'deselect',
+                click_label: 'Unfavourite Space',
+                click_class: 'space-42-detail-unfavourite',
+                click_space_name: 'Training room 621',
             }),
         );
     });

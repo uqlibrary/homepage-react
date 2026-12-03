@@ -1903,8 +1903,61 @@ export const BookableSpacesList = ({
             showFavouriteSpacesOnly,
         ],
     );
+    const handleSpaceToggleClick = React.useCallback(
+        (eventOrSpace, spaceOrShouldExpand, shouldExpand) => {
+            if (!eventOrSpace?.currentTarget) {
+                handleSpaceToggle(eventOrSpace, spaceOrShouldExpand);
+                return;
+            }
+            const event = eventOrSpace;
+            const space = spaceOrShouldExpand;
+            const toggle = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus: correctedCampusId(selectedCampus),
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_category: 'space',
+                click_action: shouldExpand ? 'expand' : 'collapse',
+                click_label:
+                    toggle.getAttribute('aria-label') ||
+                    toggle.textContent?.trim() ||
+                    getSpacesSpaceName(space),
+                click_class: toggle.getAttribute('data-analytics-id'),
+                click_url: null,
+                click_space_name: getSpacesSpaceName(space),
+                ...clickContext,
+            });
+            handleSpaceToggle(space, shouldExpand);
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            correctedCampusId,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            handleSpaceToggle,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
     const handleSpaceDetailsClick = React.useCallback(
-        (event, bookableSpace) => {
+        (event, bookableSpace, detailUrl) => {
             const link = event.currentTarget;
             const clickContext = getSpacesClickContext({
                 selectedCampus: correctedCampusId(selectedCampus),
@@ -1924,8 +1977,8 @@ export const BookableSpacesList = ({
             trackSpacesSpaceNavigationClick({
                 space: bookableSpace,
                 clickLabel,
-                clickClass: link.getAttribute('data-testid'),
-                clickUrl: link.getAttribute('href'),
+                clickClass: link.getAttribute('data-analytics-id') || link.getAttribute('data-testid'),
+                clickUrl: link.getAttribute('href') || detailUrl || null,
                 clickContext,
             });
         },
@@ -2204,7 +2257,7 @@ export const BookableSpacesList = ({
                                                 onSpaceDetailsClick={handleSpaceDetailsClick}
                                                 onBookingClick={handleBookingClick}
                                                 onSpaceSelect={handleSpaceSelect}
-                                                onSpaceToggle={handleSpaceToggle}
+                                                onSpaceToggle={handleSpaceToggleClick}
                                                 expandedSpaceId={expandedSpaceId}
                                             />
                                         </div>
