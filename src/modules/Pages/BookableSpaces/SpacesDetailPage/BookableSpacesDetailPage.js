@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { useAccountContext } from 'context';
 
 import CircularProgress from '@mui/material/CircularProgress';
@@ -10,6 +10,14 @@ import { StandardPage } from 'modules/SharedComponents/Toolbox/StandardPage';
 import { Grid } from '@mui/material';
 import { useTitle } from 'hooks';
 import JourneyBreadcrumbs from '../SpacesListPage/SimpleListPage/components/JourneyBreadcrumbs';
+import {
+    getSpacesClickContext,
+    getSpacesSpaceName,
+    trackSpacesBookingClick,
+    trackSpacesFavouriteClick,
+    trackSpacesPageView,
+} from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
+import { readJourneyLiveFilterState } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
 
 export const BookableSpacesDetailPage = ({
     actions,
@@ -19,6 +27,8 @@ export const BookableSpacesDetailPage = ({
     bookableSpaceGetting,
     bookableSpaceGetError,
     bookableSpaceGetResult,
+    bookableSpacesRoomList,
+    facilityTypeList,
     spacesFavouritesList,
     // spacesFavouritesLoading,
     spacesFavouritesError,
@@ -33,11 +43,86 @@ export const BookableSpacesDetailPage = ({
 
     // "spaceUuid" matching the param passed in pathConfig.js and config/routes.js
     const { spaceUuid } = useParams();
+    const location = useLocation();
 
     const { account } = useAccountContext();
     const isLoggedIn = !!account?.id;
     const [pageAnnouncement, setPageAnnouncement] = React.useState('');
-    useTitle('Space Details - UQ Library');
+    const loadedSpace = bookableSpaceGetResult?.data;
+    const spaceMatchesRoute = [loadedSpace?.space_uuid, loadedSpace?.space_id].some(
+        identifier => identifier != null && String(identifier) === String(spaceUuid),
+    );
+    const spaceName = spaceMatchesRoute
+        ? [loadedSpace?.space_type_details?.space_type_name, loadedSpace?.space_name].filter(Boolean).join(' ')
+        : null;
+    const pageTitle = spaceName ? `Space Details - ${spaceName} - UQ Library` : 'Space Details - UQ Library';
+    useTitle(pageTitle);
+    const spaceRequestStateRef = React.useRef({ spaceUuid: null, loadingObserved: false });
+    const getDetailClickContext = React.useCallback(() => {
+        const filterState = readJourneyLiveFilterState() || {};
+        const currentSpace = bookableSpaceGetResult?.data;
+        const locations = [
+            ...(Array.isArray(bookableSpacesRoomList?.data?.locations) ? bookableSpacesRoomList.data.locations : []),
+            currentSpace,
+        ];
+        const campuses = new Map();
+        const libraries = new Map();
+
+        locations.forEach(space => {
+            if (space?.space_campus_id !== null && space?.space_campus_id !== undefined) {
+                campuses.set(String(space.space_campus_id), {
+                    campus_id: space.space_campus_id,
+                    campus_name: space.space_campus_name,
+                });
+            }
+            if (space?.space_library_id !== null && space?.space_library_id !== undefined) {
+                libraries.set(String(space.space_library_id), {
+                    library_id: space.space_library_id,
+                    library_name: space.space_library_name,
+                });
+            }
+        });
+
+        const selectedCapacityRange = filterState.capacityFilterValue;
+        return getSpacesClickContext({
+            selectedCampus: Number(filterState.selectedCampus ?? 0),
+            campusList: Array.from(campuses.values()),
+            selectedLibrary: Number(filterState.selectedLibrary ?? 0),
+            librariesForCampus: Array.from(libraries.values()),
+            facilityTypeList,
+            filteredFacilityTypeList: facilityTypeList,
+            selectedFacilityTypes: filterState.selectedFacilityTypes,
+            capacityFilterValue: selectedCapacityRange,
+            minimumSpaceCapacity: 1,
+            maximumSpaceCapacity: Number.MAX_SAFE_INTEGER,
+            showFavouriteSpacesOnly: filterState.showFavouriteSpacesOnly === true,
+        });
+    }, [bookableSpaceGetResult?.data, bookableSpacesRoomList?.data?.locations, facilityTypeList]);
+
+    const handleBookingClick = event => {
+        const currentSpace = bookableSpaceGetResult?.data;
+        const clickContext = getDetailClickContext();
+        const link = event.currentTarget;
+
+        trackSpacesBookingClick({
+            space: currentSpace,
+            clickClass: link.getAttribute('data-analytics-id'),
+            clickUrl: link.getAttribute('href'),
+            clickContext,
+        });
+    };
+    const handleFavouriteToggleClick = (event, { bookableSpace, isFavourite }) => {
+        const button = event.currentTarget;
+
+        trackSpacesFavouriteClick({
+            isFavourite,
+            click_label: button.getAttribute('aria-label'),
+            click_class: button.getAttribute('data-testid'),
+            click_url: null,
+            click_space_name: getSpacesSpaceName(bookableSpace),
+            ...getDetailClickContext(),
+        });
+    };
 
     React.useEffect(() => {
         setPageAnnouncement('Space Details');
@@ -45,6 +130,7 @@ export const BookableSpacesDetailPage = ({
 
     useEffect(() => {
         if (!!spaceUuid) {
+            spaceRequestStateRef.current = { spaceUuid, loadingObserved: false };
             actions.loadABookableSpacesRoom(spaceUuid);
             actions.loadWeeklyHours();
             if (isLoggedIn) {
@@ -52,6 +138,40 @@ export const BookableSpacesDetailPage = ({
             }
         }
     }, [actions, isLoggedIn, spaceUuid]);
+
+    useEffect(() => {
+        const requestState = spaceRequestStateRef.current;
+        if (!spaceUuid || requestState.spaceUuid !== spaceUuid) {
+            return;
+        }
+
+        if (bookableSpaceGetting === true) {
+            requestState.loadingObserved = true;
+            return;
+        }
+
+        if (bookableSpaceGetting !== false) {
+            return;
+        }
+
+        const isNotFoundResult = loadedSpace && Object.keys(loadedSpace).length === 0;
+        const hasCurrentResponse =
+            spaceMatchesRoute ||
+            (requestState.loadingObserved && (bookableSpaceGetError !== false || isNotFoundResult));
+        if (!hasCurrentResponse) {
+            return;
+        }
+
+        trackSpacesPageView(pageTitle, location.key);
+    }, [
+        bookableSpaceGetError,
+        bookableSpaceGetting,
+        loadedSpace,
+        location.key,
+        pageTitle,
+        spaceMatchesRoute,
+        spaceUuid,
+    ]);
 
     useEffect(() => {
         const restoreScrollBehavior = () => {
@@ -145,6 +265,9 @@ export const BookableSpacesDetailPage = ({
                                     showMap
                                     narrowView={false}
                                     verticalView={false}
+                                    bookingLinkTestId={`space-${bookableSpaceGetResult?.data?.space_id}-details-booking-link`}
+                                    onBookingClick={handleBookingClick}
+                                    onFavouriteToggleClick={handleFavouriteToggleClick}
                                     isFavourite={spacesFavouritesList?.some(
                                         fav => fav.space_id === bookableSpaceGetResult?.data?.space_id,
                                     )}
@@ -170,6 +293,8 @@ BookableSpacesDetailPage.propTypes = {
     bookableSpaceGetting: PropTypes.any,
     bookableSpaceGetError: PropTypes.any,
     bookableSpaceGetResult: PropTypes.any,
+    bookableSpacesRoomList: PropTypes.any,
+    facilityTypeList: PropTypes.any,
     selectedSpace: PropTypes.any,
     spacesFavouritesList: PropTypes.any,
     // spacesFavouritesLoading: PropTypes.any,

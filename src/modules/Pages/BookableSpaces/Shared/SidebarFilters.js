@@ -29,6 +29,13 @@ import {
     readJourneyViewState,
     writeJourneyViewState,
 } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
+import {
+    getSpacesClickContext,
+    trackSpacesFilterCheckbox,
+    trackSpacesFilterGroupToggle,
+    trackSpacesFilterPillDismissal,
+    trackSpacesFilterReset,
+} from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
 import ChooseCampus from 'modules/Pages/BookableSpaces/Shared/ChooseCampus';
 import ChooseLibrary from 'modules/Pages/BookableSpaces/Shared/ChooseLibrary';
 
@@ -326,11 +333,13 @@ export const SidebarFilters = ({
     setCapacityFilterValue,
     selectedCampus,
     handleCampusSelection,
+    onCampusFilterSelection,
     campusList,
     activeFilterCount,
     librariesForCampus,
     selectedLibrary,
     handleLibrarySelection,
+    onLibraryFilterSelection,
     onResetAllFilters,
     showBottomActionButtons = false,
     hasJourneyMapFilterState = false,
@@ -611,6 +620,42 @@ export const SidebarFilters = ({
         // scrollToTopOfContent();
     };
 
+    const trackFilterCheckboxSelection = (isChecked, facilityType, filterGroup) => {
+        const facilityTypeId = facilityType?.facility_type_id;
+        const groupId = filterGroup?.facility_type_group_id ?? facilityType?.facility_type_group_id;
+        const nextSelectedFacilityTypes = [
+            ...(selectedFacilityTypes || []).filter(
+                filter => !isSameFacilityTypeId(filter?.facility_type_id, facilityTypeId),
+            ),
+            {
+                ...facilityType,
+                facility_type_group_id: groupId,
+                selected: !!isChecked,
+                unselected: false,
+            },
+        ];
+
+        trackSpacesFilterCheckbox({
+            isChecked: !!isChecked,
+            filterGroupName: filterGroup?.facility_type_group_name || String(groupId),
+            filterName: facilityType?.facility_type_name || String(facilityTypeId),
+            clickClass: `facility-type-listitem-${facilityTypeId}`,
+            clickContext: getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes: nextSelectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            }),
+        });
+    };
+
     const handleCapacityFilterChange = (e, newValue, id = null) => {
         clearJourneyIntentId();
 
@@ -703,8 +748,30 @@ export const SidebarFilters = ({
     const toggleFilterGroup = filterGroupId => {
         clearJourneyIntentId();
         const filterGroupPanelVisible = document.getElementById(`filter-group-list-${filterGroupId}`);
+        const isExpanded = !filterGroupPanelVisible;
+        const filterGroup = sortedUsedGroups()?.find(
+            group => Number(group?.facility_type_group_id) === Number(filterGroupId),
+        );
+        trackSpacesFilterGroupToggle({
+            isExpanded,
+            filterName: filterGroup?.facility_type_group_name || String(filterGroupId),
+            clickClass: `facility-type-group-${filterGroupId}`,
+            clickContext: getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            }),
+        });
         // reverse the panel show/ hide
-        updateFacilityGroupOpenState(filterGroupId, !filterGroupPanelVisible);
+        updateFacilityGroupOpenState(filterGroupId, isExpanded);
     };
 
     const deSelectSelected = e => {
@@ -718,17 +785,8 @@ export const SidebarFilters = ({
         const shouldClearCapacityFilter =
             selectedFacilityType?.facility_special_action === FILTER_SPACE_CAPACITY_ACTION_NAME ||
             isSameFacilityTypeId(facilityTypeId, FILTER_CAPACITY_TYPE_ID);
-        if (shouldClearCapacityFilter) {
-            setCapacityFilterValue([minimumSpaceCapacity, maximumSpaceCapacity]);
-        }
-        showHideActiveFilterListItems(facilityTypeId, false);
-        if (shouldClearCapacityFilter) {
-            showHideActiveFilterListItems(FILTER_CAPACITY_TYPE_ID, false);
-        }
-
-        setSelectedFacilityTypes(prevSelectedFacilityTypes => {
-            const existingFilters = prevSelectedFacilityTypes || /* istanbul ignore next */ [];
-            return existingFilters.map(ft => {
+        const deselectFilters = filters =>
+            filters.map(ft => {
                 const isMatchingFilter = isSameFacilityTypeId(ft?.facility_type_id, facilityTypeId);
                 const isSiblingFilter =
                     shouldClearCapacityFilter && isSameFacilityTypeId(ft?.facility_type_id, FILTER_CAPACITY_TYPE_ID);
@@ -741,6 +799,37 @@ export const SidebarFilters = ({
                     unselected: false,
                 };
             });
+        const nextSelectedFacilityTypes = deselectFilters(selectedFacilityTypes || []);
+        trackSpacesFilterPillDismissal({
+            filterName: button?.textContent?.trim() || 'Selected filter',
+            clickClass: button?.getAttribute('data-analytics-id'),
+            clickContext: getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes: nextSelectedFacilityTypes,
+                capacityFilterValue: shouldClearCapacityFilter
+                    ? [minimumSpaceCapacity, maximumSpaceCapacity]
+                    : capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            }),
+        });
+        if (shouldClearCapacityFilter) {
+            setCapacityFilterValue([minimumSpaceCapacity, maximumSpaceCapacity]);
+        }
+        showHideActiveFilterListItems(facilityTypeId, false);
+        if (shouldClearCapacityFilter) {
+            showHideActiveFilterListItems(FILTER_CAPACITY_TYPE_ID, false);
+        }
+
+        setSelectedFacilityTypes(prevSelectedFacilityTypes => {
+            const existingFilters = prevSelectedFacilityTypes || /* istanbul ignore next */ [];
+            return deselectFilters(existingFilters);
         });
     };
     const deSelectAll = () => {
@@ -770,7 +859,24 @@ export const SidebarFilters = ({
         handleLibrarySelection?.({ target: { value: 0 } });
         handleCampusSelection?.({ target: { value: 0 } });
     };
-    const handleResetFiltersButtonClick = () => {
+    const handleResetFiltersButtonClick = event => {
+        trackSpacesFilterReset({
+            clickLabel: event.currentTarget.textContent.trim(),
+            clickClass: event.currentTarget.getAttribute('data-analytics-id'),
+            clickContext: getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            }),
+        });
         deSelectAll();
     };
     const ValueLabelComponent = ({ children, value }) => {
@@ -868,7 +974,7 @@ export const SidebarFilters = ({
         [isSameFacilityTypeId, selectedFacilityTypes],
     );
 
-    const getStyledInputListItem = facilityType => {
+    const getStyledInputListItem = (facilityType, filterGroup) => {
         const isCapacityFilter = facilityType?.facility_type_id === FILTER_CAPACITY_TYPE_ID;
         return (
             <StyledInputListItem
@@ -886,7 +992,10 @@ export const SidebarFilters = ({
                             className="selectedFilterTypeLabel"
                         >
                             <Checkbox
-                                onChange={e => handleFilterSelection(e?.target?.checked, facilityType)}
+                                onChange={e => {
+                                    trackFilterCheckboxSelection(e?.target?.checked, facilityType, filterGroup);
+                                    handleFilterSelection(e?.target?.checked, facilityType);
+                                }}
                                 data-testid={`filtertype-${facilityType?.facility_type_id}`}
                                 id={`filtertype-${facilityType?.facility_type_id}`}
                                 className="selectedFilterType"
@@ -1033,6 +1142,7 @@ export const SidebarFilters = ({
                     <Button
                         id={`button-deselect-selected-${selectedFilterId}`}
                         data-testid={`button-deselect-selected-${selectedFilterId}`}
+                        data-analytics-id={`filter-pill-deselect-${selectedFilterId}`}
                         onClick={deSelectSelected}
                         className="selectedFilter"
                         title={`${selectedFilterLabel} selected - click to deselect`}
@@ -1049,6 +1159,7 @@ export const SidebarFilters = ({
                     <Button
                         id="button-deselect-selected-9003"
                         data-testid="button-deselect-selected-capacity"
+                        data-analytics-id="filter-pill-deselect-9003"
                         onClick={deSelectSelected}
                         className="selectedFilter"
                         title="Space capacity selected - click to deselect"
@@ -1128,10 +1239,11 @@ export const SidebarFilters = ({
                     <Button
                         type="button"
                         data-testid="reset-filters-button"
+                        data-analytics-id="reset-filters-button"
                         onMouseDown={event => event.preventDefault()}
                         onClick={event => {
                             event.currentTarget.blur();
-                            handleResetFiltersButtonClick();
+                            handleResetFiltersButtonClick(event);
                         }}
                         variant="text"
                         disableRipple
@@ -1199,11 +1311,13 @@ export const SidebarFilters = ({
                             selectedCampusValue={selectedCampusValue}
                             campusList={campusList}
                             handleCampusSelection={handleCampusSelection}
+                            onSelection={onCampusFilterSelection}
                         />
                         <ChooseLibrary
                             selectedLibrary={selectedLibrary}
                             librariesForCampus={librariesForCampus}
                             handleLibrarySelection={handleLibrarySelection}
+                            onSelection={onLibraryFilterSelection}
                         />
                     </StyledCampusWrapperDiv>
                 )}
@@ -1217,8 +1331,31 @@ export const SidebarFilters = ({
                         >
                             <Checkbox
                                 checked={Boolean(showFavouriteSpacesOnly)}
-                                onChange={event => setShowFavouriteSpacesOnly(event?.target?.checked)}
+                                onChange={event => {
+                                    const isChecked = Boolean(event?.target?.checked);
+                                    trackSpacesFilterCheckbox({
+                                        isChecked,
+                                        filterGroupName: 'Favourites',
+                                        filterName: 'Your favourites',
+                                        clickClass: 'filter-show-favourite-spaces-only',
+                                        clickContext: getSpacesClickContext({
+                                            selectedCampus,
+                                            campusList,
+                                            selectedLibrary,
+                                            librariesForCampus,
+                                            facilityTypeList,
+                                            filteredFacilityTypeList,
+                                            selectedFacilityTypes,
+                                            capacityFilterValue,
+                                            minimumSpaceCapacity,
+                                            maximumSpaceCapacity,
+                                            showFavouriteSpacesOnly: isChecked,
+                                        }),
+                                    });
+                                    setShowFavouriteSpacesOnly(isChecked);
+                                }}
                                 data-testid="filter-show-favourite-spaces-only"
+                                data-analytics-id="filter-show-favourite-spaces-only"
                                 id="filter-show-favourite-spaces-only"
                                 className="selectedFilterType"
                                 inputProps={{ 'aria-label': 'your favourites' }}
@@ -1258,7 +1395,7 @@ export const SidebarFilters = ({
                                 <StyledFilterSpaceList id={`filter-group-list-${filterGroupId}`}>
                                     {group?.facility_type_children && group?.facility_type_children?.length > 0 ? (
                                         group?.facility_type_children?.map(facilityType =>
-                                            getStyledInputListItem(facilityType),
+                                            getStyledInputListItem(facilityType, group),
                                         )
                                     ) : (
                                         <li className="no-items">No filters available</li>
@@ -1287,12 +1424,14 @@ SidebarFilters.propTypes = {
     setCapacityFilterValue: PropTypes.func,
     selectedCampus: PropTypes.any,
     handleCampusSelection: PropTypes.func,
+    onCampusFilterSelection: PropTypes.func,
     campusList: PropTypes.any,
     suppliedClassName: PropTypes.string,
     activeFilterCount: PropTypes.number,
     librariesForCampus: PropTypes.any,
     selectedLibrary: PropTypes.any,
     handleLibrarySelection: PropTypes.func,
+    onLibraryFilterSelection: PropTypes.func,
     onApplyAllFilters: PropTypes.func,
     onResetAllFilters: PropTypes.func,
     showBottomActionButtons: PropTypes.bool,

@@ -4,6 +4,7 @@ import MockDate from 'mockdate';
 import { waitFor } from '@testing-library/react';
 
 import { fireEvent, rtlRender, screen, WithRouter } from 'test-utils';
+import { AccountContext } from 'context';
 
 if (typeof globalThis.Request === 'undefined') {
     globalThis.Request = class Request {
@@ -27,6 +28,7 @@ jest.mock(
 import BookableSpacesWrapper, {
     applyJourneyIntentFilters,
     buildLegacyBrowseNavigationUrl,
+    getSpacesClickContext,
     resolveJourneyIntentFilters,
 } from 'modules/Pages/BookableSpaces/SpacesListPage/SimpleListPage/components/BookableSpacesWrapper';
 import {
@@ -63,6 +65,70 @@ jest.mock('modules/Pages/BookableSpaces/Shared/BookableSpacesMap', () => {
 
 describe('BookableSpacesWrapper browser back navigation', () => {
     const originalScrollIntoView = window.HTMLElement.prototype.scrollIntoView;
+
+    it('builds tracking context for selected campus and library names and grouped filters', () => {
+        expect(
+            getSpacesClickContext({
+                selectedCampus: 1,
+                campusList: [{ campus_id: 1, campus_name: 'St Lucia' }],
+                selectedLibrary: 2,
+                librariesForCampus: [{ library_id: 2, library_name: 'Central Library' }],
+                facilityTypeList: {
+                    data: {
+                        facility_type_groups: [
+                            {
+                                facility_type_group_id: 5,
+                                facility_type_group_name: 'Study Environment',
+                                facility_type_children: [{ facility_type_id: 51, facility_type_name: 'Quiet' }],
+                            },
+                        ],
+                    },
+                },
+                filteredFacilityTypeList: { data: { facility_type_groups: [] } },
+                selectedFacilityTypes: [{ facility_type_group_id: 5, facility_type_id: 51, selected: true }],
+            }),
+        ).toEqual({
+            click_campus: 'St Lucia',
+            click_library: 'Central Library',
+            click_active_filters: { study_environment: ['Quiet'] },
+        });
+    });
+
+    it('uses all-campus defaults, empty filter lists, and safely handles unknown selections', () => {
+        expect(getSpacesClickContext()).toEqual({
+            click_campus: null,
+            click_library: null,
+            click_active_filters: {},
+        });
+
+        expect(
+            getSpacesClickContext({
+                selectedCampus: 0,
+                selectedLibrary: 0,
+                facilityTypeList: null,
+                filteredFacilityTypeList: { data: { facility_type_groups: [] } },
+            }),
+        ).toEqual({
+            click_campus: 'All campuses',
+            click_library: 'All libraries',
+            click_active_filters: {},
+        });
+
+        expect(
+            getSpacesClickContext({
+                selectedCampus: 99,
+                campusList: [],
+                selectedLibrary: 99,
+                librariesForCampus: [],
+                facilityTypeList: { data: { facility_type_groups: [] } },
+                filteredFacilityTypeList: null,
+            }),
+        ).toEqual({
+            click_campus: null,
+            click_library: null,
+            click_active_filters: {},
+        });
+    });
 
     beforeAll(() => {
         window.HTMLElement.prototype.scrollIntoView = jest.fn();
@@ -126,6 +192,7 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         MockDate.reset();
         window.history.replaceState({}, '', '/#/spaces');
         window.localStorage.clear();
+        delete window.dataLayer;
     });
 
     it('covers the exported journey result helper branches', () => {
@@ -229,6 +296,49 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         fireEvent.scroll(window);
         expect(button).not.toHaveStyle({ position: 'absolute' });
         unmount();
+    });
+
+    it('tracks opening and closing the mobile results filters', () => {
+        rtlRender(
+            <WithRouter>
+                <JourneyResultsView {...defaultProps} intentSpaceLocations={[baseSpace]} />
+            </WithRouter>,
+        );
+
+        const button = screen.getByTestId('spaces-filter-show-hide-button');
+        expect(button).toHaveAttribute('data-analytics-id', 'spaces-filter-show-button');
+
+        fireEvent.click(button);
+        expect(button).toHaveAttribute('data-analytics-id', 'spaces-filter-hide-button');
+        fireEvent.click(button);
+        expect(button).toHaveAttribute('data-analytics-id', 'spaces-filter-show-button');
+
+        expect(window.dataLayer).toEqual([
+            {
+                event: 'library spaces click',
+                click_category: 'filters',
+                click_action: 'expand',
+                click_label: 'Show filters',
+                click_class: 'spaces-filter-show-button',
+                click_url: null,
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            },
+            {
+                event: 'library spaces click',
+                click_category: 'filters',
+                click_action: 'collapse',
+                click_label: 'Hide filters',
+                click_class: 'spaces-filter-hide-button',
+                click_url: null,
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            },
+        ]);
     });
 
     it('shows a type description without adding body-description spacing when the body is absent', () => {
@@ -467,6 +577,50 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         );
     };
 
+    it('forwards real result-page campus and library changes to analytics callbacks', async () => {
+        const trackedCampusSelection = jest.fn();
+        const trackedLibrarySelection = jest.fn();
+        const onCampusFilterSelection = jest.fn((event, testId) => trackedCampusSelection(event.target.value, testId));
+        const onLibraryFilterSelection = jest.fn((event, testId) =>
+            trackedLibrarySelection(event.target.value, testId),
+        );
+        renderJourney({
+            ...defaultProps,
+            initialView: 'results',
+            campusList: [
+                { campus_id: 1, campus_name: 'St Lucia', campus_space_count: 10 },
+                { campus_id: 2, campus_name: 'Gatton', campus_space_count: 4 },
+            ],
+            librariesForCampus: [
+                { library_id: 0, library_name: 'All libraries' },
+                { library_id: 1, library_name: 'Central Library' },
+                { library_id: 2, library_name: 'Law Library' },
+            ],
+            onCampusFilterSelection,
+            onLibraryFilterSelection,
+        });
+
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(await screen.findByRole('option', { name: 'Gatton' }));
+
+        expect(trackedCampusSelection).toHaveBeenCalledWith(2, 'filter-by-campus');
+
+        const librarySelect = screen.getAllByTestId('filter-by-library')[0].querySelector('[role="combobox"]');
+        fireEvent.mouseDown(librarySelect);
+        fireEvent.click(await screen.findByRole('option', { name: 'Law Library' }));
+
+        expect(trackedLibrarySelection).toHaveBeenCalledWith(2, 'filter-by-library');
+    });
+
+    const renderLoggedInJourney = (props, route = '/spaces') =>
+        rtlRender(
+            <AccountContext.Provider value={{ account: { id: 42 } }}>
+                <WithRouter route="*" initialEntries={[route]}>
+                    <BookableSpacesWrapper {...props} />
+                </WithRouter>
+            </AccountContext.Provider>,
+        );
+
     it('skips hydrated journey state when both the route and storage are empty', () => {
         const parseSpy = jest.spyOn(spacesHelpers, 'parseJourneyStateFromUrl').mockReturnValue(null);
         const readSpy = jest.spyOn(spacesHelpers, 'readJourneyViewState').mockReturnValue(null);
@@ -493,6 +647,411 @@ describe('BookableSpacesWrapper browser back navigation', () => {
 
         expect(window.localStorage.getItem('bookableSpacesJourneyViewState')).toContain('"intentId":"quiet"');
         expect(screen.getByTestId('spaces-journey-intent-card-quiet')).toBeInTheDocument();
+    });
+
+    it('tracks once per route when navigating from landing to all spaces', async () => {
+        renderJourney(defaultProps);
+
+        await waitFor(() => {
+            expect(window.dataLayer).toEqual([
+                {
+                    event: 'library spaces pageview',
+                    page_title: 'Bookable Spaces - UQ Library',
+                },
+            ]);
+        });
+
+        fireEvent.click(screen.getByTestId('spaces-journey-showall'));
+
+        await waitFor(() => {
+            expect(window.dataLayer).toEqual([
+                {
+                    event: 'library spaces pageview',
+                    page_title: 'Bookable Spaces - UQ Library',
+                },
+                {
+                    event: 'library spaces click',
+                    click_category: 'navigation',
+                    click_action: 'click',
+                    click_space_name: null,
+                    click_campus: 'St Lucia',
+                    click_library: 'Central Library',
+                    click_active_filters: {},
+                    click_label: 'See all spaces',
+                    click_class: 'spaces-journey-showall',
+                    click_url: expect.stringContaining('/spaces/results'),
+                },
+                {
+                    event: 'library spaces pageview',
+                    page_title: 'Bookable Spaces search results - UQ Library',
+                },
+            ]);
+        });
+    });
+
+    it('tracks the results page View on map navigation with the current filter context', () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        renderJourney({
+            ...defaultProps,
+            initialView: 'results',
+        });
+
+        fireEvent.click(screen.getByTestId('spaces-view-map'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'navigation',
+                click_action: 'click',
+                click_label: 'View on map',
+                click_class: 'spaces-view-map',
+                click_url: expect.stringContaining('/spaces/mapresults'),
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+        consoleError.mockRestore();
+    });
+
+    it('tracks intent card clicks with the clicked label, test id and href', async () => {
+        renderJourney(defaultProps);
+
+        fireEvent.click(screen.getByTestId('spaces-journey-intent-card-quiet'));
+
+        await waitFor(() => {
+            expect(window.dataLayer).toContainEqual(
+                expect.objectContaining({
+                    event: 'library spaces click',
+                    click_category: 'navigation',
+                    click_action: 'click',
+                    click_space_name: null,
+                    click_campus: 'St Lucia',
+                    click_library: 'Central Library',
+                    click_active_filters: {},
+                    click_label: 'Quiet space',
+                    click_class: 'spaces-journey-intent-card-quiet',
+                    click_url: expect.stringContaining('/spaces/results/quiet'),
+                }),
+            );
+        });
+    });
+
+    it('tracks a result space click before navigating to its details', () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        renderJourney({
+            ...defaultProps,
+            initialView: 'results',
+        });
+
+        fireEvent.click(screen.getByTestId('spaces-result-list-item-101'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'space',
+                click_action: 'click',
+                click_label: 'Silent study Space999',
+                click_class: 'spaces-result-list-item-101',
+                click_url: `/spaces/detail/${baseSpace.space_uuid}`,
+                click_space_name: 'Silent study Space999',
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+        consoleError.mockRestore();
+    });
+
+    it('tracks booking links in journey results with the result booking class', () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        renderJourney({
+            ...defaultProps,
+            initialView: 'results',
+        });
+
+        fireEvent.click(screen.getByTestId('space-101-results-booking-link'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'space',
+                click_action: 'click',
+                click_label: 'Book this space',
+                click_class: 'space-101-results-booking-link',
+                click_url: 'https://example.com/book/quiet-room-a',
+                click_space_name: 'Silent study Space999',
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+        consoleError.mockRestore();
+    });
+
+    it('tracks result pagination clicks with the current Spaces context', () => {
+        const spaces = Array.from({ length: 12 }, (_, index) => ({
+            ...baseSpace,
+            space_id: 400 + index,
+            space_uuid: `pagination-space-${index + 1}`,
+            space_name: `Pagination room ${index + 1}`,
+        }));
+        renderJourney({
+            ...defaultProps,
+            initialView: 'results',
+            filteredSpaceLocations: spaces,
+            allSpaceLocations: spaces,
+            highlightedSpace: null,
+            totalSpaceCount: spaces.length,
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'navigation',
+                click_action: 'click',
+                click_label: 'Next page',
+                click_class: 'spaces-pagination-next',
+                click_url: '/spaces/results',
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+    });
+
+    it('tracks a result with an unnamed space before navigating to its details', () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const unnamedSpace = { space_id: 303, space_uuid: 'unnamed-space-uuid' };
+        renderJourney({
+            ...defaultProps,
+            initialView: 'results',
+            filteredSpaceLocations: [unnamedSpace],
+            allSpaceLocations: [unnamedSpace],
+            highlightedSpace: null,
+            totalSpaceCount: 1,
+        });
+
+        fireEvent.click(screen.getByTestId('spaces-result-list-item-303'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'space',
+                click_action: 'click',
+                click_label: 'Unnamed space',
+                click_class: 'spaces-result-list-item-303',
+                click_url: '/spaces/detail/unnamed-space-uuid',
+                click_space_name: null,
+            }),
+        );
+        consoleError.mockRestore();
+    });
+
+    it('tracks UQ Maps browse clicks with the current Spaces context', () => {
+        renderJourney(defaultProps);
+
+        fireEvent.click(screen.getByTestId('spaces-journey-landing-browse-all'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'navigation',
+                click_action: 'click',
+                click_label: 'Browse all library study spaces with UQ Maps',
+                click_class: 'spaces-journey-landing-browse-all',
+                click_url: '/spaces/mapresults',
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+    });
+
+    it('tracks each landing-page information link with its ID and Spaces context', () => {
+        renderJourney(defaultProps);
+
+        const informationLinks = [
+            ['spaces-info-booking', 'Book a library study space', '/visit/using-library-study-spaces#bookings'],
+            ['spaces-info-guide', 'Using library spaces', '/visit/using-library-study-spaces'],
+            ['spaces-info-hours', 'Opening hours', '/visit/all-opening-hours'],
+            ['spaces-info-facilities', 'About our facilities', '/visit/library-facilities'],
+            [
+                'spaces-info-accessibility',
+                'Support for clients with disability',
+                '/study-and-learning-support/support-clients-disability',
+            ],
+        ];
+
+        informationLinks.forEach(([testId, label, url]) => {
+            fireEvent.click(screen.getByTestId(testId));
+
+            expect(window.dataLayer).toContainEqual(
+                expect.objectContaining({
+                    event: 'library spaces click',
+                    click_category: 'navigation',
+                    click_action: 'click',
+                    click_label: label,
+                    click_class: testId,
+                    click_url: expect.stringContaining(url),
+                    click_space_name: null,
+                    click_campus: 'St Lucia',
+                    click_library: 'Central Library',
+                    click_active_filters: {},
+                }),
+            );
+        });
+    });
+
+    it('tracks login lure clicks with the current Spaces filter context', () => {
+        renderJourney({
+            ...defaultProps,
+            selectedFacilityTypes: [
+                {
+                    facility_type_group_id: 1,
+                    facility_type_id: 11,
+                    facility_type_name: 'Quiet',
+                    selected: true,
+                },
+                { facility_type_group_id: 1, facility_type_id: 12, selected: true },
+                {
+                    facility_type_group_id: 1,
+                    facility_type_id: 13,
+                    facility_special_action: spacesHelpers.FILTER_SPACE_CAPACITY_ACTION_NAME,
+                    selected: true,
+                },
+                {
+                    facility_type_group_id: 20,
+                    facility_type_id: spacesHelpers.FILTER_CAPACITY_TYPE_ID,
+                    facility_special_action: spacesHelpers.FILTER_SPACE_CAPACITY_ACTION_NAME,
+                    selected: true,
+                },
+                {
+                    facility_type_group_id: 20,
+                    facility_type_id: 9001,
+                    facility_type_name: 'Currently open',
+                    facility_special_action: spacesHelpers.FILTER_CURRENTLY_OPEN_ACTION_NAME,
+                    selected: true,
+                },
+                {
+                    facility_type_group_id: 20,
+                    facility_type_id: spacesHelpers.FILTER_BOOKABLE_TYPE_ID,
+                    facility_type_name: 'Bookable',
+                    facility_special_action: spacesHelpers.FILTER_BOOKABLE_ACTION_NAME,
+                    selected: true,
+                },
+            ],
+            facilityTypeList: {
+                data: {
+                    facility_type_groups: [
+                        {
+                            facility_type_group_id: 1,
+                            facility_type_group_name: 'Study Environment',
+                            facility_type_children: [
+                                { facility_type_id: 11, facility_type_name: 'Quiet' },
+                                { facility_type_id: 12, facility_type_name: 'Natural light' },
+                            ],
+                        },
+                    ],
+                },
+            },
+            filteredFacilityTypeList: {
+                data: {
+                    facility_type_groups: [
+                        {
+                            facility_type_group_id: 20,
+                            facility_type_group_name: 'Availability',
+                            facility_type_children: [
+                                { facility_type_id: 9001, facility_type_name: 'Currently open' },
+                                {
+                                    facility_type_id: spacesHelpers.FILTER_BOOKABLE_TYPE_ID,
+                                    facility_type_name: 'Bookable',
+                                },
+                            ],
+                        },
+                    ],
+                },
+            },
+            capacityFilterValue: [4, 12],
+            showFavouriteSpacesOnly: true,
+        });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Log in' }));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'navigation',
+                click_action: 'click',
+                click_label: 'Log in',
+                click_class: 'dlor-homepage-loginprompt',
+                click_url: expect.stringContaining('https://auth.library.uq.edu.au/login'),
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {
+                    study_environment: ['Quiet', 'Natural light'],
+                    availability: ['Currently open', 'Bookable'],
+                    capacity: { min: 4, max: 12 },
+                    favourites: true,
+                },
+            }),
+        );
+    });
+
+    it('tracks default campus, library, and filter values when the login lure is clicked', () => {
+        renderJourney({
+            ...defaultProps,
+            facilityTypeList: null,
+            filteredFacilityTypeList: null,
+            selectedCampus: 0,
+            selectedLibrary: 0,
+            selectedFacilityTypes: [],
+            capacityFilterValue: [1, 20],
+            showFavouriteSpacesOnly: false,
+        });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Log in' }));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_campus: 'All campuses',
+                click_library: 'All libraries',
+                click_active_filters: {},
+            }),
+        );
+    });
+
+    it('tracks missing campus and library names and a max-only capacity filter', () => {
+        renderJourney({
+            ...defaultProps,
+            campusList: [],
+            selectedCampus: 999,
+            librariesForCampus: [],
+            selectedLibrary: 999,
+            selectedFacilityTypes: [],
+            capacityFilterValue: [1, 12],
+            showFavouriteSpacesOnly: false,
+        });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Log in' }));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_campus: null,
+                click_library: null,
+                click_active_filters: {
+                    capacity: { min: 1, max: 12 },
+                },
+            }),
+        );
     });
 
     it('renders the journey panel with and without top spacing', () => {
@@ -789,6 +1348,12 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         await waitFor(() => {
             expect(scrollToMock).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
         });
+        expect(window.dataLayer).toEqual([
+            {
+                event: 'library spaces pageview',
+                page_title: 'Bookable Spaces search results - UQ Library',
+            },
+        ]);
     });
 
     it('scrolls to the top when the landing route is active', async () => {
@@ -804,6 +1369,12 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         await waitFor(() => {
             expect(scrollToMock).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
         });
+        expect(window.dataLayer).toEqual([
+            {
+                event: 'library spaces pageview',
+                page_title: 'Bookable Spaces - UQ Library',
+            },
+        ]);
     });
 
     it('scrolls to the top when a hash-based detail route is active', async () => {
@@ -1094,7 +1665,114 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         expect(favouritesToggle).toBeChecked();
     });
 
-    it('clears the journey state when the user chooses see all spaces from the landing page', () => {
+    it('tracks the see-all-favourites click with the current Spaces context', () => {
+        renderJourney({
+            ...defaultProps,
+            isLoggedIn: true,
+            spacesFavouritesList: [{ space_id: baseSpace.space_id, label: 'Space999' }],
+        });
+
+        fireEvent.click(screen.getByTestId('spaces-homepage-favourites-all-link'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'navigation',
+                click_action: 'click',
+                click_label: 'See all favourites',
+                click_class: 'spaces-homepage-favourites-all-link',
+                click_url: expect.stringContaining('/spaces/results'),
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+        expect(screen.getByTestId('bookable-spaces-journey-results-view')).toBeInTheDocument();
+    });
+
+    it('tracks favourite space clicks with the displayed name and current Spaces context', () => {
+        renderJourney({
+            ...defaultProps,
+            isLoggedIn: true,
+            spacesFavouritesList: [{ space_id: baseSpace.space_id, label: 'Space999' }],
+        });
+
+        fireEvent.click(screen.getByTestId('spaces-journey-favourite-card-1'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'space',
+                click_action: 'click',
+                click_label: 'Silent study Space999',
+                click_class: 'spaces-journey-favourite-card-1',
+                click_url: expect.stringContaining(`/spaces/detail/${baseSpace.space_uuid}`),
+                click_space_name: 'Silent study Space999',
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+    });
+
+    it('tracks unfavouriting a landing-page favourite with the space context', () => {
+        renderLoggedInJourney({
+            ...defaultProps,
+            isLoggedIn: true,
+            actions: { removeSpaceFavourite: jest.fn().mockResolvedValue() },
+            spacesFavouritesList: [{ space_id: baseSpace.space_id, label: 'Space999' }],
+        });
+
+        fireEvent.click(screen.getByTestId('space-101-detail-unfavourite'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'space',
+                click_action: 'deselect',
+                click_label: 'Remove from favourites',
+                click_class: 'space-101-detail-unfavourite',
+                click_url: null,
+                click_space_name: 'Silent study Space999',
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+    });
+
+    it('tracks favouriting a space in journey search results', () => {
+        renderLoggedInJourney(
+            {
+                ...defaultProps,
+                isLoggedIn: true,
+                initialView: 'results',
+                actions: { addSpaceFavourite: jest.fn().mockResolvedValue() },
+                spacesFavouritesList: [],
+            },
+            '/spaces/results',
+        );
+
+        fireEvent.click(screen.getByTestId('space-101-detail-favourite'));
+
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'space',
+                click_action: 'select',
+                click_label: 'Add to Favourites',
+                click_class: 'space-101-detail-favourite',
+                click_url: null,
+                click_space_name: 'Silent study Space999',
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+            }),
+        );
+    });
+
+    it('clears the journey state and tracks the landing page see all spaces click', () => {
         const onResetAllFilters = jest.fn();
 
         renderJourney({
@@ -1107,6 +1785,20 @@ describe('BookableSpacesWrapper browser back navigation', () => {
         fireEvent.click(screen.getByRole('link', { name: /see all spaces/i }));
 
         expect(onResetAllFilters).toHaveBeenCalled();
+        expect(window.dataLayer).toContainEqual(
+            expect.objectContaining({
+                event: 'library spaces click',
+                click_category: 'navigation',
+                click_action: 'click',
+                click_space_name: null,
+                click_campus: 'St Lucia',
+                click_library: 'Central Library',
+                click_active_filters: {},
+                click_label: 'See all spaces',
+                click_class: 'spaces-journey-showall',
+                click_url: expect.stringContaining('/spaces/results'),
+            }),
+        );
     });
 
     it('uses an intent-specific results link for the landing card so a new tab can restore the selected intent', () => {

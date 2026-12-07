@@ -28,7 +28,19 @@ import {
     writeJourneyLiveFilterState,
     writeJourneyViewState,
 } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
+import {
+    buildSpacesActiveFilters,
+    getSpacesClickContext,
+    getSpacesSpaceName,
+    trackSpacesBookingClick,
+    trackSpacesFavouriteClick,
+    trackSpacesNavigationClick,
+    trackSpacesPageView,
+    trackSpacesSpaceNavigationClick,
+} from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
 import { BookableSpacesJourneyView } from './BookableSpacesJourneyView';
+
+export { getSpacesClickContext } from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
 
 // const journeyFallbackImage = require('../../../../../../../public/images/spaces/hero-jk-murray-library-gatton-students-outdoor-study.jpg');
 
@@ -297,10 +309,12 @@ const BookableSpacesWrapper = ({
     campusList,
     selectedCampus,
     handleCampusSelection,
+    onCampusFilterSelection,
     activeFilterCount,
     librariesForCampus,
     selectedLibrary,
     handleLibrarySelection,
+    onLibraryFilterSelection,
     weeklyHours,
     weeklyHoursLoading,
     weeklyHoursError,
@@ -362,11 +376,13 @@ const BookableSpacesWrapper = ({
         );
     }, [isResultsRoute, view]);
 
-    useTitle(
-        isResultsRoute || view === 'results'
-            ? 'Bookable Spaces search results - UQ Library'
-            : 'Bookable Spaces - UQ Library',
-    );
+    const spacesPageTitle = isResultsRoute
+        ? 'Bookable Spaces search results - UQ Library'
+        : 'Bookable Spaces - UQ Library';
+    useTitle(spacesPageTitle);
+    React.useEffect(() => {
+        trackSpacesPageView(spacesPageTitle, location.key);
+    }, [location.key, spacesPageTitle]);
 
     const availableIntentDefinitions = React.useMemo(
         () => (hasFavourites ? [favouriteIntentDefinition, ...intentDefinitions] : intentDefinitions),
@@ -382,6 +398,58 @@ const BookableSpacesWrapper = ({
             currentPath === '/spaces/' ||
             currentPath === '/#/spaces' ||
             currentPath === '/#/spaces/');
+    const handleLoginPromptClick = React.useCallback(
+        event => {
+            const loginLink = event.currentTarget;
+            const selectedCampusName =
+                Number(selectedCampus) === 0
+                    ? 'All campuses'
+                    : campusList?.find(campus => Number(campus.campus_id) === Number(selectedCampus))?.campus_name ||
+                      null;
+            const selectedLibraryName =
+                Number(selectedLibrary) === 0
+                    ? 'All libraries'
+                    : librariesForCampus?.find(library => Number(library.library_id) === Number(selectedLibrary))
+                          ?.library_name || null;
+            const facilityTypeGroups = [
+                ...(Array.isArray(facilityTypeList?.data?.facility_type_groups)
+                    ? facilityTypeList.data.facility_type_groups
+                    : []),
+                ...(Array.isArray(filteredFacilityTypeList?.data?.facility_type_groups)
+                    ? filteredFacilityTypeList.data.facility_type_groups
+                    : []),
+            ];
+            const activeFilters = buildSpacesActiveFilters({
+                facilityTypeGroups,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_label: loginLink.textContent.trim(),
+                click_class: 'dlor-homepage-loginprompt',
+                click_url: loginLink.href,
+                click_space_name: null,
+                click_campus: selectedCampusName,
+                click_library: selectedLibraryName,
+                click_active_filters: activeFilters,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
     const spacesForUrlLookup = React.useMemo(
         () => [
             ...(Array.isArray(allSpaceLocations) ? allSpaceLocations : /* istanbul ignore next */ []),
@@ -658,7 +726,7 @@ const BookableSpacesWrapper = ({
     );
 
     /* istanbul ignore next */
-    const goToLegacyBrowse = () => {
+    const goToLegacyBrowse = event => {
         /* istanbul ignore next */
         if (typeof window !== 'undefined') {
             writeJourneyViewState({ view: 'results', intentId: null, spaceId: null });
@@ -672,6 +740,26 @@ const BookableSpacesWrapper = ({
             selectedLibrary,
             capacityFilterValue,
             showFavouriteSpacesOnly,
+        });
+        const clickContext = getSpacesClickContext({
+            selectedCampus,
+            campusList,
+            selectedLibrary,
+            librariesForCampus,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            selectedFacilityTypes,
+            capacityFilterValue,
+            minimumSpaceCapacity,
+            maximumSpaceCapacity,
+            showFavouriteSpacesOnly,
+        });
+        trackSpacesNavigationClick({
+            click_label: event?.currentTarget?.textContent?.trim() || 'View on map',
+            click_class: event?.currentTarget?.getAttribute('data-analytics-id') || 'spaces-view-map',
+            click_url: nextUrl,
+            click_space_name: null,
+            ...clickContext,
         });
         /* istanbul ignore next */
         window.location.assign(nextUrl);
@@ -730,8 +818,33 @@ const BookableSpacesWrapper = ({
         ],
     );
 
-    const handleIntentSelect = intent => {
+    const handleIntentSelect = (intent, event) => {
         const nextIntentId = intent?.id || /* istanbul ignore next */ null;
+        const clickedLink = event.currentTarget;
+        const clickContext = getSpacesClickContext({
+            selectedCampus,
+            campusList,
+            selectedLibrary,
+            librariesForCampus,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            selectedFacilityTypes,
+            capacityFilterValue,
+            minimumSpaceCapacity,
+            maximumSpaceCapacity,
+            showFavouriteSpacesOnly,
+        });
+
+        const clickedText = clickedLink.querySelector('.cardHeading').textContent.trim();
+
+        trackSpacesNavigationClick({
+            click_label: clickedText,
+            click_class: clickedLink.getAttribute('data-testid'),
+            click_url: clickedLink.getAttribute('href'),
+            click_space_name: null,
+            ...clickContext,
+        });
+
         persistIntentSelection(intent);
         /* istanbul ignore next */
         if (nextIntentId === favouriteIntentDefinition.id) {
@@ -778,9 +891,371 @@ const BookableSpacesWrapper = ({
         lastAppliedIntentIdRef.current = null;
     }, [activeIntentId, onResetAllFilters, persistJourneyViewState, setShowFavouriteSpacesOnly, view]);
 
-    const handleSeeAllSpaces = React.useCallback(() => {
-        handleClearJourneyFilters();
-    }, [handleClearJourneyFilters]);
+    const handleSeeAllSpaces = React.useCallback(
+        event => {
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+            const trackingData = {
+                click_label: event.currentTarget.textContent.trim(),
+                click_class: event.currentTarget.getAttribute('data-testid'),
+                click_url: event.currentTarget.getAttribute('href'),
+                click_space_name: null,
+                ...clickContext,
+            };
+
+            handleClearJourneyFilters();
+            trackSpacesNavigationClick(trackingData);
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            handleClearJourneyFilters,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleBrowseAllSpacesClick = React.useCallback(
+        event => {
+            const link = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_label: link.getAttribute('data-click-label'),
+                click_class: link.getAttribute('data-testid'),
+                click_url: link.getAttribute('href'),
+                click_space_name: null,
+                ...clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleGridLinkClick = React.useCallback(
+        event => {
+            const link = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_label: link.getAttribute('data-click-label'),
+                click_class: link.getAttribute('data-testid'),
+                click_url: link.getAttribute('href'),
+                click_space_name: null,
+                ...clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleSeeAllFavouritesClick = React.useCallback(
+        event => {
+            const link = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_label: link.textContent.trim(),
+                click_class: link.getAttribute('data-testid'),
+                click_url: link.getAttribute('href'),
+                click_space_name: null,
+                ...clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleFavouriteSpaceClick = React.useCallback(
+        (event, { spaceName }) => {
+            const link = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_category: 'space',
+                click_label: spaceName,
+                click_class: link.getAttribute('data-testid'),
+                click_url: link.getAttribute('href'),
+                click_space_name: spaceName,
+                ...clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleSpaceDetailsClick = React.useCallback(
+        (event, space) => {
+            const link = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+            const clickLabel = [space?.space_type_details?.space_type_name, space?.space_name || 'Unnamed space']
+                .filter(Boolean)
+                .join(' ');
+
+            trackSpacesSpaceNavigationClick({
+                space,
+                clickLabel,
+                clickClass: link.getAttribute('data-testid'),
+                clickUrl: link.getAttribute('href'),
+                clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleBookingClick = React.useCallback(
+        (event, space) => {
+            const link = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesBookingClick({
+                space,
+                clickClass: link.getAttribute('data-analytics-id'),
+                clickUrl: link.getAttribute('href'),
+                clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handlePaginationClick = React.useCallback(
+        ({ clickLabel, clickClass }) => {
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesNavigationClick({
+                click_label: clickLabel,
+                click_class: clickClass,
+                click_url: location.pathname,
+                click_space_name: null,
+                ...clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            location.pathname,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
+
+    const handleFavouriteToggleClick = React.useCallback(
+        (event, { bookableSpace, isFavourite }) => {
+            const button = event.currentTarget;
+            const clickContext = getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            });
+
+            trackSpacesFavouriteClick({
+                isFavourite,
+                click_label: button.getAttribute('aria-label'),
+                click_class: button.getAttribute('data-testid'),
+                click_url: null,
+                click_space_name: getSpacesSpaceName(bookableSpace),
+                ...clickContext,
+            });
+        },
+        [
+            campusList,
+            capacityFilterValue,
+            facilityTypeList,
+            filteredFacilityTypeList,
+            librariesForCampus,
+            maximumSpaceCapacity,
+            minimumSpaceCapacity,
+            selectedCampus,
+            selectedFacilityTypes,
+            selectedLibrary,
+            showFavouriteSpacesOnly,
+        ],
+    );
 
     const getIntentLandingUrl = React.useCallback(intent => {
         const intentId = intent?.id;
@@ -1061,12 +1536,12 @@ const BookableSpacesWrapper = ({
                     setSelectedSpace={setSelectedSpace}
                     setSelectedIntentId={setSelectedIntentId}
                     getIntentLandingUrl={getIntentLandingUrl}
-                    onIntentLinkNavigate={intent => {
+                    onIntentLinkNavigate={(event, intent) => {
                         /* istanbul ignore next */
                         if (!intent?.id) {
                             return;
                         }
-                        handleIntentSelect(intent);
+                        handleIntentSelect(intent, event);
                     }}
                     onIntentLinkPersist={intent => {
                         /* istanbul ignore next */
@@ -1076,6 +1551,12 @@ const BookableSpacesWrapper = ({
                         persistIntentSelection(intent, { clearExistingFilters: true });
                     }}
                     onSeeAllSpaces={handleSeeAllSpaces}
+                    onSeeAllFavouritesClick={handleSeeAllFavouritesClick}
+                    onFavouriteToggleClick={handleFavouriteToggleClick}
+                    onFavouriteSpaceClick={handleFavouriteSpaceClick}
+                    onBrowseAllSpacesClick={handleBrowseAllSpacesClick}
+                    onGridLinkClick={handleGridLinkClick}
+                    onLoginClick={handleLoginPromptClick}
                     goToLegacyBrowse={goToLegacyBrowse}
                     weeklyHours={weeklyHours}
                     weeklyHoursLoading={weeklyHoursLoading}
@@ -1111,6 +1592,9 @@ const BookableSpacesWrapper = ({
                         selectedIntent={selectedIntent}
                         intentSpaceLocations={intentSpaceLocations}
                         totalSpaceCount={totalSpaceCount}
+                        onSpaceDetailsClick={handleSpaceDetailsClick}
+                        onPaginationClick={handlePaginationClick}
+                        onBookingClick={handleBookingClick}
                         selectedIntentId={activeIntentId}
                         setSelectedSpace={setSelectedSpace}
                         navigateToView={navigateToView}
@@ -1129,10 +1613,12 @@ const BookableSpacesWrapper = ({
                         campusList={campusList}
                         selectedCampus={selectedCampus}
                         handleCampusSelection={handleCampusSelection}
+                        onCampusFilterSelection={onCampusFilterSelection}
                         activeFilterCount={activeFilterCount}
                         librariesForCampus={librariesForCampus}
                         selectedLibrary={selectedLibrary}
                         handleLibrarySelection={handleLibrarySelection}
+                        onLibraryFilterSelection={onLibraryFilterSelection}
                         shouldShowAdvancedFilters={shouldShowAdvancedFilters}
                         isDesktopResultsLayout={isDesktopResultsLayout}
                         showAdvancedFilters={showAdvancedFilters}
@@ -1141,6 +1627,7 @@ const BookableSpacesWrapper = ({
                         weeklyHoursLoading={weeklyHoursLoading}
                         weeklyHoursError={weeklyHoursError}
                         spacesFavouritesList={spacesFavouritesList}
+                        onFavouriteToggleClick={handleFavouriteToggleClick}
                         showFavouriteSpacesOnly={showFavouriteSpacesOnly}
                         setShowFavouriteSpacesOnly={setShowFavouriteSpacesOnly}
                         onResetAllFilters={onResetAllFilters}
@@ -1175,10 +1662,12 @@ BookableSpacesWrapper.propTypes = {
     campusList: PropTypes.array,
     selectedCampus: PropTypes.number,
     handleCampusSelection: PropTypes.func,
+    onCampusFilterSelection: PropTypes.func,
     activeFilterCount: PropTypes.number,
     librariesForCampus: PropTypes.array,
     selectedLibrary: PropTypes.number,
     handleLibrarySelection: PropTypes.func,
+    onLibraryFilterSelection: PropTypes.func,
     weeklyHours: PropTypes.any,
     weeklyHoursLoading: PropTypes.bool,
     weeklyHoursError: PropTypes.any,

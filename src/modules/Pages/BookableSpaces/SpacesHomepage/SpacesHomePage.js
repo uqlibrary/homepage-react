@@ -132,6 +132,12 @@ export const SpacesHomePage = ({
     navigateToView,
     activateFavouritesResults,
     onSeeAllSpaces,
+    onSeeAllFavouritesClick,
+    onFavouriteToggleClick,
+    onFavouriteSpaceClick,
+    onBrowseAllSpacesClick,
+    onGridLinkClick,
+    onLoginClick,
     setSelectedSpace,
     setSelectedIntentId,
     getIntentLandingUrl,
@@ -180,6 +186,7 @@ export const SpacesHomePage = ({
                     <LoginPrompt
                         isLoggedIn={isLoggedIn}
                         prompt="to save your favourite study spaces"
+                        onLoginClick={onLoginClick}
                         helpUrl=""
                         helpAriaLabel="Learn more about bookable spaces"
                     />
@@ -196,6 +203,9 @@ export const SpacesHomePage = ({
                             spacesFavouritesList={spacesFavouritesList}
                             selectedIntentId={selectedIntentId}
                             setSelectedSpace={setSelectedSpace}
+                            onSeeAllFavouritesClick={onSeeAllFavouritesClick}
+                            onFavouriteToggleClick={onFavouriteToggleClick}
+                            onFavouriteSpaceClick={onFavouriteSpaceClick}
                             findSpaceById={findSpaceById}
                             getSpaceIdentifier={getSpaceIdentifier}
                         />
@@ -209,6 +219,8 @@ export const SpacesHomePage = ({
                         onIntentLinkNavigate={onIntentLinkNavigate}
                         onIntentLinkPersist={onIntentLinkPersist}
                         onSeeAllSpaces={onSeeAllSpaces}
+                        onBrowseAllSpacesClick={onBrowseAllSpacesClick}
+                        onGridLinkClick={onGridLinkClick}
                         hasFavourites={hasFavourites}
                     />
                 </StandardPage>
@@ -237,6 +249,12 @@ SpacesHomePage.propTypes = {
     onIntentLinkNavigate: PropTypes.func,
     onIntentLinkPersist: PropTypes.func,
     onSeeAllSpaces: PropTypes.func,
+    onSeeAllFavouritesClick: PropTypes.func,
+    onFavouriteToggleClick: PropTypes.func,
+    onFavouriteSpaceClick: PropTypes.func,
+    onBrowseAllSpacesClick: PropTypes.func,
+    onGridLinkClick: PropTypes.func,
+    onLoginClick: PropTypes.func,
     weeklyHours: PropTypes.any,
     weeklyHoursLoading: PropTypes.bool,
     weeklyHoursError: PropTypes.any,
