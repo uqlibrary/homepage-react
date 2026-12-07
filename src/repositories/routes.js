@@ -428,19 +428,19 @@ export const MEMBERSHIP_FILE_URL_API = ({ key }) => ({ apiUrl: `file/membership/
 
 // Confirm an application, turning it into an issued library account. The backend posts to Alma and Prism, and
 // reports a rejection in a 200 body rather than as an error status.
-export const MEMBERSHIP_CONFIRM_API = ({ id }) => ({ apiUrl: `membership/${id}/confirm` });
+export const MEMBERSHIP_CONFIRM_API = ({ id }) => ({ apiUrl: `membership/admin/${id}/confirm` });
 
-// Delete an application - the same address as reading one by id, reached with the DELETE method. Used to clear
-// invalid, spam or duplicate requests from the queue.
-export const MEMBERSHIP_DELETE_API = ({ id }) => ({ apiUrl: `membership/${id}` });
+// Delete an application - the same admin address as reading one by id, reached with the DELETE method. Used to
+// clear invalid, spam or duplicate requests from the queue.
+export const MEMBERSHIP_DELETE_API = ({ id }) => ({ apiUrl: `membership/admin/${id}` });
 
-// Update an application - the same address as reading one by id, reached with POST. Used to correct an issued
-// account's expiry and barcode from the admin queue.
-export const MEMBERSHIP_UPDATE_API = ({ id }) => ({ apiUrl: `membership/${id}` });
+// Update an application - the same admin address as reading one by id, reached with POST. Used to correct an
+// issued account's expiry and barcode from the admin queue.
+export const MEMBERSHIP_UPDATE_API = ({ id }) => ({ apiUrl: `membership/admin/${id}` });
 
 // Resend the renewal email for a renewing application. The endpoint answers with whether it sent, rather than
 // with an error, so a member who lost their emailed link can be sent it again.
-export const MEMBERSHIP_RESEND_EMAIL_API = ({ id }) => ({ apiUrl: `membership/${id}/mail` });
+export const MEMBERSHIP_RESEND_EMAIL_API = ({ id }) => ({ apiUrl: `membership/admin/${id}/mail` });
 
 // The admin listing of applications - a searched, filtered, ordered page at a time, since the queue holds
 // thousands. Name and type search as `filter[name]` / `filter[type]`; `status` filters to one bucket unless it
@@ -471,7 +471,7 @@ export const MEMBERSHIPS_LIST_API = ({
         params['filter[status]'] = status;
     }
 
-    return { apiUrl: 'memberships', options: { params } };
+    return { apiUrl: 'membership/admin/memberships', options: { params } };
 };
 
 export const MEMBERSHIP_CHECK_RENEWING_API = () => ({
@@ -482,8 +482,8 @@ export const MEMBERSHIP_CHECK_RENEWING_API = () => ({
 // The membership types and their default expiry, read and written by the admin settings screen. Each type is
 // saved on its own, addressed by its value.
 export const MEMBERSHIP_TYPES_API = () => ({
-    apiUrl: 'membership_types',
+    apiUrl: 'membership/admin/types',
     options: { params: { ts: getMillisecondCacheBuster() } },
 });
 
-export const MEMBERSHIP_TYPE_UPDATE_API = ({ name }) => ({ apiUrl: `membership_type/${name}` });
+export const MEMBERSHIP_TYPE_UPDATE_API = ({ name }) => ({ apiUrl: `membership/admin/types/${name}` });

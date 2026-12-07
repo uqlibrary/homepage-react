@@ -516,9 +516,33 @@ describe('membership routes', () => {
         });
     });
 
+    it('keeps the public membership addresses outside membership/admin/', () => {
+        const id = 'abc-123';
+        const code = 'def-456';
+        expect(routes.MEMBERSHIP_PAYMENT_API({ id })).toEqual({ apiUrl: 'membership/abc-123/payment' });
+        expect(routes.MEMBERSHIP_BY_CODE_API({ id, code })).toEqual({ apiUrl: 'membership/abc-123/def-456' });
+        expect(routes.MEMBERSHIP_RENEW_API({ id, code })).toEqual({ apiUrl: 'membership/abc-123/def-456/renew' });
+        expect(routes.MEMBERSHIP_FILE_UPLOAD_API()).toEqual({ apiUrl: 'file/membership' });
+    });
+
+    it('addresses every admin-only membership endpoint under membership/admin/', () => {
+        const id = 'abc-123';
+        expect(routes.MEMBERSHIP_CONFIRM_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123/confirm' });
+        expect(routes.MEMBERSHIP_DELETE_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123' });
+        expect(routes.MEMBERSHIP_UPDATE_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123' });
+        expect(routes.MEMBERSHIP_RESEND_EMAIL_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123/mail' });
+        expect(routes.MEMBERSHIP_TYPES_API()).toEqual({
+            apiUrl: 'membership/admin/types',
+            options: { params: { ts: frozenTimestamp } },
+        });
+        expect(routes.MEMBERSHIP_TYPE_UPDATE_API({ name: 'alumni' })).toEqual({
+            apiUrl: 'membership/admin/types/alumni',
+        });
+    });
+
     it('MEMBERSHIPS_LIST_API defaults to page 1, the default page size and newest-first', () => {
         expect(routes.MEMBERSHIPS_LIST_API()).toEqual({
-            apiUrl: 'memberships',
+            apiUrl: 'membership/admin/memberships',
             options: { params: { ts: frozenTimestamp, page: 1, per_page: 20, 'orderBy[submitted_on]': 'DESC' } },
         });
     });
@@ -534,7 +558,7 @@ describe('membership routes', () => {
                 perPage: 25,
             }),
         ).toEqual({
-            apiUrl: 'memberships',
+            apiUrl: 'membership/admin/memberships',
             options: {
                 params: {
                     ts: frozenTimestamp,
