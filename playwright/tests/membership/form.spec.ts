@@ -34,8 +34,23 @@ test.describe('Membership application form (community)', () => {
         await page.getByTestId('membership-form-submit').click();
 
         // Community is a paying type, so a successful submit takes the applicant on to the payment gateway,
-        // carrying the new application's reference with it.
+        // carrying the new application's reference and the community payment code with it.
         await expect(page).toHaveURL(/\/membership\/paymentconfirmation\?.*UQ_LIB_ID=[^&]*123/);
+        await expect(page).toHaveURL(/MembershipCode=COM/);
+        await expect(page).toHaveURL(/AmountPaid=25\.00/);
+    });
+
+    test('an Alumni Friends applicant is taken to pay with the Alumni Friends code and amount', async ({ page }) => {
+        await page.goto('/membership/form/alumnifriends?user=public');
+        await expect(page.getByTestId('membership-form')).toBeVisible();
+
+        await selectOption(page, 'alumnifriendshipLevel', 'AF1');
+        await fillCommunityForm(page);
+        await page.getByTestId('membership-form-submit').click();
+
+        await expect(page).toHaveURL(/\/membership\/paymentconfirmation\?.*UQ_LIB_ID=[^&]*123/);
+        await expect(page).toHaveURL(/MembershipCode=AF1/);
+        await expect(page).toHaveURL(/AmountPaid=15\.00/);
     });
 
     test('submitting an incomplete form reports the problem instead of proceeding', async ({ page }) => {
@@ -96,6 +111,11 @@ test.describe('Membership application form (type-specific rendering)', () => {
         await expect(page).toHaveURL(/\/membership\/received\//);
         await expect(page.getByTestId('membership-received')).toBeVisible();
         await expect(page.getByTestId('membership-received-notified')).toBeVisible();
+
+        // Reloading reads the application back, so the page still says what happens next and nothing went wrong.
+        await page.reload();
+        await expect(page.getByTestId('membership-received-notified')).toBeVisible();
+        await expect(page.getByTestId('membership-received-load-error')).toHaveCount(0);
     });
 
     test('a proxy application is about the nominated borrower and names both parties', async ({ page }) => {

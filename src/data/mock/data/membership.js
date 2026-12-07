@@ -209,17 +209,141 @@ export const membershipAttachment = {
     filename: 'uploaded-document.pdf',
 };
 
-// The saved record the API answers a submission with: an unconfirmed application, echoing back the type, plus
-// the gateway URL a paying type is sent to.
-export const membershipSubmitted = (id, type) => ({
-    id,
-    type,
-    status: 'unconfirmed',
-    uq_payments_url:
+// The fields only the payment callback writes. The API drops them from every other request, so a posted value
+// is never saved or echoed back.
+export const PAYMENT_RESULT_FIELDS = ['payment_amount', 'payment_receipt', 'payment_response', 'payment_date'];
+
+// The fields the API or staff manage. The API drops them from a new application or a renewal, because both
+// routes are open and an applicant must not be able to set them.
+export const MANAGED_FIELDS = [
+    'uid',
+    'old_uid',
+    'barcode',
+    'status',
+    'submitted_on',
+    'confirmed_on',
+    'renewed_on',
+    'expires_on',
+    'code',
+    'confirm_step',
+    'cron_confirm',
+    'cron_upgrade',
+    'upgrade_step',
+    'renewal_email_sent_on',
+    'renewal_email_resent_on',
+    'type_id',
+];
+
+// The API's refusal to send a renewal email to a member whose payment an admin has not checked yet.
+export const RENEWAL_EMAIL_PAYMENT_WAITING =
+    'This member has a payment waiting for an admin to check. Confirm them before sending a renewal email.';
+
+const PAYMENT_SUCCESS = 'Success';
+
+const omit = (record, fields) => Object.fromEntries(Object.entries(record).filter(([key]) => !fields.includes(key)));
+
+const paymentOptionsFor = type =>
+    membershipFormData.account_types.find(accountType => accountType.value === type)?.payment_options ?? [];
+
+/**
+ * Pick the payment code the API saves for a type. A paying type always gets one of its own codes, and its first
+ * when the request sent any other. A free type gets null, so it is never sent to UQ Payments.
+ */
+export const resolvePaymentCode = (type, requestedCode) => {
+    const codes = paymentOptionsFor(type).map(option => option.code);
+    if (codes.length === 0) {
+        return null;
+    }
+    return codes.includes(requestedCode) ? requestedCode : codes[0];
+};
+
+// The real link goes to UQ Payments. This one goes straight to the gateway's return page with a successful
+// result, so the mocked app can carry on without a gateway. The amount comes from the option's description,
+// such as "12 months ($25)".
+const paymentUrlFor = (id, type, code) => {
+    const description = paymentOptionsFor(type).find(option => option.code === code)?.description ?? '';
+    const amount = Number(/\$(\d+(?:\.\d+)?)/.exec(description)?.[1] ?? 0).toFixed(2);
+    return (
         '/membership/paymentconfirmation?UQ_LIB_ID=' +
         id +
-        '&ReceiptNo=R7654321&MembershipCode=COM&Success=Y&AmountPaid=25.00',
+        '&ReceiptNo=R7654321&MembershipCode=' +
+        code +
+        '&Success=1&AmountPaid=' +
+        amount
+    );
+};
+
+const withPaymentLink = (record, code) =>
+    code === null
+        ? record
+        : { ...record, payment_code: code, uq_payments_url: paymentUrlFor(record.id, record.type, code) };
+
+/**
+ * The saved record the API answers a new application with. Only an application that sent a payment code gets
+ * a payment link, and then only for a paying type, with that type's own code.
+ */
+export const membershipSubmitted = (id, type, requestedCode) =>
+    withPaymentLink(
+        { id, type, status: 'unconfirmed' },
+        requestedCode ? resolvePaymentCode(type, requestedCode) : null,
+    );
+
+/**
+ * The saved record the API answers a renewal with. The applicant's edits are kept, but not a change of type,
+ * the managed fields or the payment results. A renewal starts a new payment cycle, so the payment results are
+ * cleared, and it goes back to unconfirmed for an admin to confirm. A paying type always gets a payment link,
+ * even when the request sent no code.
+ */
+export const membershipRenewed = (stored, posted = {}) => {
+    const record = {
+        ...stored,
+        ...omit(posted, ['id', 'type', ...MANAGED_FIELDS, ...PAYMENT_RESULT_FIELDS]),
+        ...Object.fromEntries(PAYMENT_RESULT_FIELDS.map(field => [field, null])),
+        id: stored.id,
+        type: stored.type,
+        code: null,
+        renewal_email_resent_on: null,
+        status: 'unconfirmed',
+    };
+    delete record.payment_code;
+    return withPaymentLink(record, resolvePaymentCode(stored.type, posted.payment_code));
+};
+
+/**
+ * What the open received route answers for a stored record, as [status, body]. Only an unconfirmed application
+ * can be read back, and only its id, type and status, plus a payment link for a paying type. A member who has
+ * paid gets no link, so they can't pay twice. A failed payment keeps the link so they can try again.
+ */
+export const membershipReceived = (id, stored) => {
+    if (!stored) {
+        return [404, [`Membership: user ${id} Not Found`]];
+    }
+    if (stored.status !== 'unconfirmed') {
+        return [403, ['Membership: application is not available']];
+    }
+    const hasPaid = stored.payment_response === PAYMENT_SUCCESS;
+    const code = hasPaid || !stored.payment_code ? null : resolvePaymentCode(stored.type, stored.payment_code);
+    const projection = { id: stored.id, type: stored.type, status: stored.status };
+    return [200, code === null ? projection : { ...projection, uq_payments_url: paymentUrlFor(id, stored.type, code) }];
+};
+
+/**
+ * The record the API answers an admin edit with. The edit is saved over the stored record, so fields the page
+ * doesn't send back, such as submitted_on, are kept. The payment results stay as stored, because only the
+ * payment callback writes them.
+ */
+export const membershipAdminEdited = (stored, posted) => ({
+    ...stored,
+    ...omit(posted, PAYMENT_RESULT_FIELDS),
+    ...Object.fromEntries(PAYMENT_RESULT_FIELDS.map(field => [field, stored[field] ?? null])),
 });
+
+/**
+ * Whether the API refuses a renewal email for this member: they have paid, and an admin hasn't confirmed them.
+ * Sending it would clear the receipt the admin needs to check and give the member a new link to pay again.
+ */
+export const hasPaymentAwaitingCheck = stored =>
+    stored?.status === 'unconfirmed' && stored?.payment_response === PAYMENT_SUCCESS;
 
 // The admin queue. The six named applications are the recognisable cases the listing, filters, payment and
 // attachment views are built against (newest, so they lead page one) - a fresh application paid for, one whose
@@ -237,6 +361,8 @@ const namedApplications = [
         mail: 'newly.applied@example.org',
         date_of_birth: '04-05-1990', // 4 May, which a month-first parser would read as 5 April
         submitted_on: '15-07-2026 13:15:00',
+        // The API sets the type's expiry on a new application, and the admin edit requires one.
+        expires_on: '02-08-2027',
         phone: '0733650001',
         home_address_0: '10 Sir Fred Schonell Drive',
         home_address_1: 'St Lucia',
@@ -244,7 +370,9 @@ const namedApplications = [
         home_address_state: 'QLD',
         home_address_postcode: '4067',
         home_address_country: 'Australia',
-        // A paying type that paid: its receipt and amount are the evidence an admin confirms it on.
+        // A paying type that paid: its receipt and amount are the evidence an admin confirms it on. It stays
+        // unconfirmed until an admin checks the payment, so it gets no second payment link.
+        payment_code: 'COM',
         payment_receipt: 'R7654321',
         payment_response: 'Success',
         payment_amount: '25.00',
@@ -252,7 +380,7 @@ const namedApplications = [
     {
         // A payment the gateway refused. The API writes its "-" blank sentinel to the receipt and 'Failed' to
         // the response, and leaves the application unconfirmed - so the card reads it as the case for Delete
-        // rather than Confirm.
+        // rather than Confirm. The applicant can still try again from the received page.
         id: '00000000-0000-0000-0000-000000000106',
         type: 'community',
         status: 'unconfirmed',
@@ -262,6 +390,7 @@ const namedApplications = [
         mail: 'payment.declined@example.org',
         date_of_birth: '12-11-1985',
         submitted_on: '14-07-2026 09:20:00',
+        payment_code: 'COM',
         payment_receipt: '-',
         payment_response: 'Failed',
     },
@@ -337,7 +466,9 @@ const generatedApplications = Array.from({ length: 19 }, (_, index) => {
     const day = String(19 - (index % 19)).padStart(2, '0');
     return {
         id: `00000000-0000-0000-0000-0000000002${String(index).padStart(2, '0')}`,
-        type: ['community', 'hospital', 'reciprocal'][index % 3],
+        // ...201 is the member who renewed and paid after the list loaded (see RENEWED_AND_PAID_SINCE_LISTED),
+        // so it has to be a paying type.
+        type: index === 1 ? 'community' : ['community', 'hospital', 'reciprocal'][index % 3],
         status,
         title: 'Mx',
         first_name: `Queued${index}`,
@@ -349,3 +480,95 @@ const generatedApplications = Array.from({ length: 19 }, (_, index) => {
 });
 
 export const membershipList = [...namedApplications, ...generatedApplications];
+
+// The admin list shows this generated application as renewing. On the server it has since renewed and paid,
+// and is waiting for an admin to check the payment. The list loaded before that happened, so its card still
+// offers Resend, and the renewal email mock refuses it with a 422.
+export const RENEWED_AND_PAID_SINCE_LISTED = '00000000-0000-0000-0000-000000000201';
+
+const serverSideRecords = () => {
+    const listed = membershipList.find(item => item.id === RENEWED_AND_PAID_SINCE_LISTED);
+    return {
+        [RENEWED_AND_PAID_SINCE_LISTED]: {
+            ...listed,
+            status: 'unconfirmed',
+            code: null,
+            payment_code: 'COM',
+            payment_receipt: 'R1234567',
+            payment_response: PAYMENT_SUCCESS,
+            payment_amount: '25.00',
+        },
+    };
+};
+
+// Records the mocks have saved this session: new applications, renewals and payments. They are kept in
+// sessionStorage because reloading a page reloads the mock as well, and the in-memory state would be gone.
+const SAVED_STORAGE_KEY = 'mock-membership-submitted';
+
+const readSaved = () => {
+    try {
+        return JSON.parse(window.sessionStorage.getItem(SAVED_STORAGE_KEY)) ?? {};
+    } catch {
+        return {};
+    }
+};
+
+const saveRecord = record =>
+    window.sessionStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify({ ...readSaved(), [record.id]: record }));
+
+/**
+ * Keep a new application or a renewal the way the API stores it: unconfirmed, with its type and the payment
+ * code it was saved with, so the received route can find it after a reload.
+ */
+export const rememberSubmitted = saved =>
+    saveRecord({
+        id: saved.id,
+        type: saved.type,
+        status: 'unconfirmed',
+        payment_code: saved.payment_code ?? null,
+    });
+
+// Every stored record the single-record mocks can find, by id: records saved this session, the server-side
+// copy of a record that changed after the list loaded, the admin queue, and the renewing member the renewal
+// link resolves to.
+export const findMembership = id =>
+    readSaved()[id] ?? serverSideRecords()[id] ?? [...membershipList, membershipRenewal].find(item => item.id === id);
+
+/**
+ * What the admin-only GET membership/{id} answers, as [status, body]: the stored record for an admin, 403 for
+ * anyone else, and 404 for an unknown id.
+ */
+export const membershipAdminRead = (id, isAdmin) => {
+    if (!isAdmin) {
+        return [403, {}];
+    }
+    const stored = findMembership(id);
+    return stored ? [200, stored] : [404, [`Membership: user ${id} Not Found`]];
+};
+
+/**
+ * Record the gateway's return against a stored application, and answer as the API does, with [status, body].
+ * The API counts a payment as successful only when payment_response is 1. A free type, or a member whose
+ * payment already went through, is left as it is, so a repeat callback can't overwrite the receipt an admin
+ * checks. Either way the member stays unconfirmed until an admin confirms them.
+ */
+export const membershipPaymentRecorded = (id, gateway = {}) => {
+    const stored = findMembership(id);
+    if (!stored) {
+        return [404, [`Membership: user ${id} Not Found`]];
+    }
+    const isPaying = resolvePaymentCode(stored.type, null) !== null;
+    if (isPaying && stored.payment_response !== PAYMENT_SUCCESS) {
+        // A loose comparison, as the API makes, so '1' from the query string counts.
+        // eslint-disable-next-line eqeqeq
+        const succeeded = gateway.payment_response == 1;
+        saveRecord({
+            ...stored,
+            payment_code: gateway.payment_code ?? stored.payment_code ?? null,
+            payment_response: succeeded ? PAYMENT_SUCCESS : 'Failed',
+            payment_receipt: gateway.payment_receipt || '-',
+            payment_amount: gateway.payment_amount || '-',
+        });
+    }
+    return [200, { id }];
+};

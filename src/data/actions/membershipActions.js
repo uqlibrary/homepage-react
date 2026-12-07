@@ -3,7 +3,6 @@ import { destroy, get, post } from 'repositories/generic';
 import {
     MEMBERSHIPS_LIST_API,
     MEMBERSHIP_BY_CODE_API,
-    MEMBERSHIP_BY_ID_API,
     MEMBERSHIP_CHECK_RENEWING_API,
     MEMBERSHIP_CONFIRM_API,
     MEMBERSHIP_CREATE_API,
@@ -12,6 +11,7 @@ import {
     MEMBERSHIP_FILE_URL_API,
     MEMBERSHIP_FORM_DATA_API,
     MEMBERSHIP_PAYMENT_API,
+    MEMBERSHIP_RECEIVED_API,
     MEMBERSHIP_RENEW_API,
     MEMBERSHIP_RESEND_EMAIL_API,
     MEMBERSHIP_TYPES_API,
@@ -119,13 +119,14 @@ export function submitMembership(membership) {
 }
 
 /**
- * Read a single application back by id. The record normally arrives in the store from the submit that reached
- * the received page; this fills it in on a reload or a bookmarked link, where the store starts empty.
+ * Read an application back for the received page. The record normally arrives in the store from the submit that
+ * reached the page; this fills it in on a reload or a bookmarked link, where the store starts empty. It uses the
+ * open received route, because the full record is for admins only and the applicant usually isn't signed in.
  */
 export function loadMembership(id) {
     return dispatch => {
         dispatch({ type: actions.MEMBERSHIP_LOADING });
-        return get(MEMBERSHIP_BY_ID_API({ id }))
+        return get(MEMBERSHIP_RECEIVED_API({ id }))
             .then(response => dispatch({ type: actions.MEMBERSHIP_LOADED, payload: convertAttachments(response) }))
             .catch(error => dispatch({ type: actions.MEMBERSHIP_FAILED, payload: error.message }));
     };
@@ -302,14 +303,14 @@ export function deleteMembership(id) {
 /**
  * Resend the renewal email for a renewing application, for a member who lost or never received their link.
  *
- * The endpoint reports whether it sent by the body it answers with - truthy for sent, falsy for not - rather
- * than by an error status, so this resolves with that answer and lets the caller tell the admin either way. A
- * request that cannot be reached at all still rejects.
+ * The API answers a send with an empty 204, so resolving means the email went. A refusal, such as a member who
+ * has paid and is waiting for an admin to check the payment, is a 422 carrying the reason as its message. That
+ * and a request that never reached the API both reject.
  */
 export function resendRenewalEmail(id) {
     return async dispatch => {
         try {
-            return await get(MEMBERSHIP_RESEND_EMAIL_API({ id }));
+            await get(MEMBERSHIP_RESEND_EMAIL_API({ id }));
         } catch (error) {
             dispatch({ type: actions.MEMBERSHIP_SAVE_FAILED, payload: error });
             throw error;

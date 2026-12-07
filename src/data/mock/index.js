@@ -27,13 +27,22 @@ import { training_object, training_object_hospital } from './data/training';
 import { espaceSearchResponse, loans, printBalance } from './data/general';
 import { alertList } from './data/alertsLong';
 import {
+    findMembership,
+    hasPaymentAwaitingCheck,
+    membershipAdminEdited,
+    membershipAdminRead,
     membershipAttachment,
     membershipFormData,
     membershipList,
+    membershipPaymentRecorded,
+    membershipReceived,
     membershipRenewal,
+    membershipRenewed,
     membershipRenewing,
     membershipSubmitted,
     membershipTypes,
+    rememberSubmitted,
+    RENEWAL_EMAIL_PAYMENT_WAITING,
 } from './data/membership';
 import examSearch_FREN from './data/records/learningResources/examSearch_FREN';
 import examSearch_PHYS1001 from './data/records/learningResources/examSearch_PHYS1001';
@@ -457,40 +466,51 @@ mock.onPost(new RegExp('^membership_type/[^/]+$')).reply(config => {
 mock.onGet(new RegExp(escapeRegExp('membership/check/renewing.*'))).reply(() =>
     withDelay([200, user === 'emcommunity' ? membershipRenewing : { renewing: false }])(),
 );
-// A submitted application: the API answers 201 with the saved record, echoing the type back.
+// A submitted application: the API answers 201 with the saved record, echoing the type back. A paying type
+// that sent a payment code gets its own code and a payment link; a free type gets neither.
 mock.onPost(routes.MEMBERSHIP_CREATE_API().apiUrl).reply(config => {
-    const { type } = JSON.parse(config.data);
-    return withDelay([201, membershipSubmitted('00000000-0000-0000-0000-000000000123', type)])();
+    const { type, payment_code: paymentCode } = JSON.parse(config.data);
+    const saved = membershipSubmitted('00000000-0000-0000-0000-000000000123', type, paymentCode);
+    rememberSubmitted(saved);
+    return withDelay([201, saved])();
 });
 
 // Whether the mock user is in the group the API gates the membership back-office on.
 const isMembershipAdmin = () =>
     (mockData.accounts[user]?.groups ?? []).some(group => group.includes('lib_libapi_MembershipAdmins'));
 
-// Reading an application back by id, which the received page falls back to on a reload.
-//
-// This is admin-only in production - it sits in the lib_libapi_MembershipAdmins route group - so an applicant
-// reloading /membership/received/:id is refused and loses their Pay now link. That is modelled here rather
-// than answering 200 to everyone, which would tell a developer the reload worked when it never can, and leave
-// the page's real fallback wording unreachable locally.
-mock.onGet(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
-    if (!isMembershipAdmin()) {
-        return withDelay([403, {}])();
-    }
+// The received page reads an application back through this open route on a reload. Registered before the
+// membership/{id} and membership/{id}/{code} mocks, the same as the API, so `received` is not read as a code.
+// The route has no auth, so anyone with the id can read it, and the answer is limited to what the page needs.
+// membershipReceived covers the 403, 404 and payment link cases.
+mock.onGet(new RegExp('^membership/[0-9a-f-]{36}/received$')).reply(config => {
     const id = config.url.split('/')[1];
-    return withDelay([200, membershipSubmitted(id, 'community')])();
+    return withDelay(membershipReceived(id, findMembership(id)))();
 });
 
-// Recording a payment on the gateway's return leg.
-mock.onPost(new RegExp('^membership/[^/]+/payment$')).reply(withDelay([200, { status: 'ok' }]));
+// The admin-only full record. An applicant who isn't in the admin group is refused.
+mock.onGet(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config =>
+    withDelay(membershipAdminRead(config.url.split('/')[1], isMembershipAdmin()))(),
+);
+
+// Recording a payment on the gateway's return leg. The API answers with the id alone, and leaves the member
+// unconfirmed until an admin checks the payment. The payment is saved, so a reloaded received page knows the
+// applicant has paid.
+mock.onPost(new RegExp('^membership/[^/]+/payment$')).reply(config =>
+    withDelay(membershipPaymentRecorded(config.url.split('/')[1], JSON.parse(config.data)))(),
+);
 
 // A renewal link — membership/{id}/{code} — resolves to the record the form opens prefilled.
 mock.onGet(new RegExp(`^membership/${membershipRenewal.id}/[^/]+$`)).reply(withDelay([200, membershipRenewal]));
 
-// Submitting a renewal answers with the saved record, the same as a fresh application.
-mock.onPost(new RegExp('^membership/[^/]+/[^/]+/renew$')).reply(
-    withDelay([200, membershipSubmitted(membershipRenewal.id, membershipRenewal.type)]),
-);
+// Submitting a renewal answers with the saved record. It keeps the stored type and clears the payment results,
+// and a paying type gets its own code and a payment link whatever code the form sent.
+// The renewal is saved as the API saves it, so a reload of the received page reads it back.
+mock.onPost(new RegExp('^membership/[^/]+/[^/]+/renew$')).reply(config => {
+    const saved = membershipRenewed(membershipRenewal, JSON.parse(config.data));
+    rememberSubmitted(saved);
+    return withDelay([200, saved])();
+});
 
 // Uploading a supporting document answers with the stored attachment.
 mock.onPost(routes.MEMBERSHIP_FILE_UPLOAD_API().apiUrl).reply(withDelay([200, [membershipAttachment]]));
@@ -542,12 +562,24 @@ mock.onPost(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
             },
         ])();
     }
-    return withDelay([200, membership])();
+    const stored = findMembership(membership.id);
+    if (!stored) {
+        return withDelay([404, [`Membership: user ${membership.id} Not Found`]])();
+    }
+    // The payment results stay as stored. Only the payment callback writes them.
+    return withDelay([200, membershipAdminEdited(stored, membership)])();
 });
 
-// Resending a renewal email. The endpoint reports whether it sent by its body - here always true - rather
-// than by an error status, so a member who lost their link can be sent it again.
-mock.onGet(new RegExp('^membership/[^/]+/mail$')).reply(withDelay([200, true]));
+// Resending a renewal email. The API answers a send with 204 and an empty body. A member who has paid but
+// isn't confirmed yet is refused with a 422. The body is a one-element array holding the message, as the API
+// sends it.
+mock.onGet(new RegExp('^membership/[^/]+/mail$')).reply(config => {
+    const id = config.url.split('/')[1];
+    if (hasPaymentAwaitingCheck(findMembership(id))) {
+        return withDelay([422, [RENEWAL_EMAIL_PAYMENT_WAITING]])();
+    }
+    return withDelay([204])();
+});
 
 // Deleting an application - reached at the same address as reading one by id, with the DELETE method, so it
 // does not collide with the GET above.

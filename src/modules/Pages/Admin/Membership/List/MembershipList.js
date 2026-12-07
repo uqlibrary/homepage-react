@@ -176,13 +176,14 @@ export const MembershipList = ({
     };
 
     const onResend = async membership => {
-        // The endpoint reports whether it sent by its answer rather than by an error, so a truthy result is a
-        // send and a falsy one is not; a request that could not be reached at all is reported as not sent too.
+        // The API answers a send with an empty 204, so resolving means sent. A refusal the backend explains, such
+        // as a member who has paid since the list loaded and is waiting to be confirmed, shows that reason. A
+        // request that never reached the API is reported as not sent.
         try {
-            const sent = await actions.resendRenewalEmail(membership.id);
-            setMessage(`${fullName(membership)}: ${sent ? strings.resendDialog.sent : strings.resendDialog.notSent}`);
+            await actions.resendRenewalEmail(membership.id);
+            setMessage(`${fullName(membership)}: ${strings.resendDialog.sent}`);
         } catch (failure) {
-            setMessage(`${fullName(membership)}: ${strings.resendDialog.notSent}`);
+            setMessage(`${fullName(membership)}: ${messageOf(failure, strings.resendDialog.notSent)}`);
         }
     };
 

@@ -4,8 +4,10 @@ import { assertAccessibility } from '@uq/pw/lib/axe';
 // The payment gateway's return leg. By the time the applicant lands here the money has changed hands; the page
 // records what the gateway reported and confirms it. The return URL carries the result as query parameters.
 
+// The return for the applicant whose earlier payment failed, paying again. The mock records a payment only
+// against an application it can find, the same as the API.
 const RETURN_QUERY =
-    '?UQ_LIB_ID=00000000-0000-0000-0000-000000000123&ReceiptNo=R123456&MembershipCode=COM&Success=Y&AmountPaid=25.00';
+    '?UQ_LIB_ID=00000000-0000-0000-0000-000000000106&ReceiptNo=R123456&MembershipCode=COM&Success=1&AmountPaid=25.00';
 
 const selectOption = async (page: Page, id: string, value: string) => {
     await page.getByTestId(`${id}-select`).click();
@@ -38,6 +40,21 @@ test.describe('Membership payment confirmation', () => {
         await assertAccessibility(page, '[data-testid="membership-payment-confirmation"]');
     });
 
+    test('an Alumni Friends applicant is carried from the form through to the confirmation', async ({ page }) => {
+        await page.goto('/membership/form/alumnifriends?user=public');
+        await expect(page.getByTestId('membership-form')).toBeVisible();
+
+        await selectOption(page, 'alumnifriendshipLevel', 'AF1');
+        await fillCommunityForm(page);
+        await page.getByTestId('membership-form-submit').click();
+
+        await expect(page).toHaveURL(
+            /\/membership\/paymentconfirmation\?.*MembershipCode=AF1&Success=1&AmountPaid=15\.00/,
+        );
+        await expect(page.getByTestId('membership-payment-thankyou')).toBeVisible();
+        await expect(page.getByTestId('membership-payment-record-failed')).toHaveCount(0);
+    });
+
     test('a community applicant who pays is carried from the form through to the confirmation', async ({ page }) => {
         await page.goto('/membership/form/community?user=public');
         await expect(page.getByTestId('membership-form')).toBeVisible();
@@ -49,5 +66,12 @@ test.describe('Membership payment confirmation', () => {
         // recorded and confirmed.
         await expect(page).toHaveURL(/\/membership\/paymentconfirmation/);
         await expect(page.getByTestId('membership-payment-thankyou')).toBeVisible();
+
+        // Going Back to the received page after paying reads the application again. The payment is recorded, so
+        // there is no second Pay now button, only the notice that fits a paid applicant.
+        await page.goto('/membership/received/00000000-0000-0000-0000-000000000123?user=public');
+        await expect(page.getByTestId('membership-received-no-payment-url')).toBeVisible();
+        await expect(page.getByTestId('membership-received-pay')).toHaveCount(0);
+        await expect(page).toHaveURL(/\/membership\/received\//);
     });
 });
