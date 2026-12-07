@@ -501,6 +501,10 @@ describe('membership routes', () => {
         expect(routes.MEMBERSHIP_FORM_DATA_API()).toEqual({ apiUrl: 'membership' });
     });
 
+    it('should construct url for MEMBERSHIP_RECEIVED_API', () => {
+        expect(routes.MEMBERSHIP_RECEIVED_API({ id: 'abc-123' })).toEqual({ apiUrl: 'membership/abc-123/received' });
+    });
+
     it('should construct url for MEMBERSHIP_CREATE_API', () => {
         expect(routes.MEMBERSHIP_CREATE_API()).toEqual({ apiUrl: 'membership' });
     });
