@@ -228,7 +228,7 @@ describe('Spaces Detail', () => {
         expect(window.dataLayer.at(-1)).toEqual(
             expect.objectContaining({
                 click_action: 'deselect',
-                click_label: 'Unfavourite Space',
+                click_label: 'Remove from favourites',
                 click_class: 'space-42-detail-unfavourite',
                 click_space_name: 'Training room 621',
             }),

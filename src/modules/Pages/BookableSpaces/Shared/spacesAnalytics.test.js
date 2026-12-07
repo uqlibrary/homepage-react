@@ -1,6 +1,7 @@
 import {
     buildSpacesActiveFilters,
     getSpacesSpaceName,
+    trackSpacesFavouriteClick,
     trackSpacesFilterCheckbox,
     trackSpacesFilterGroupToggle,
     trackSpacesFilterSelection,
@@ -8,6 +9,36 @@ import {
     trackSpacesPageView,
     trackSpacesSpaceNavigationClick,
 } from './spacesAnalytics';
+
+describe('trackSpacesFavouriteClick', () => {
+    beforeEach(() => {
+        delete window.dataLayer;
+    });
+
+    it('uses consistent labels for adding and removing favourites', () => {
+        trackSpacesFavouriteClick({
+            isFavourite: false,
+            click_label: 'Add to Favourites',
+            click_class: 'space-42-detail-favourite',
+        });
+        trackSpacesFavouriteClick({
+            isFavourite: true,
+            click_label: 'Unfavourite Space Group meeting room L215 in Dorothy Hill Library',
+            click_class: 'space-42-detail-unfavourite',
+        });
+
+        expect(window.dataLayer).toEqual([
+            expect.objectContaining({
+                click_action: 'select',
+                click_label: 'Add to Favourites',
+            }),
+            expect.objectContaining({
+                click_action: 'deselect',
+                click_label: 'Remove from favourites',
+            }),
+        ]);
+    });
+});
 
 describe('getSpacesSpaceName', () => {
     it('builds the displayed space name and returns null when no name is available', () => {

@@ -203,6 +203,7 @@ export const trackSpacesFavouriteClick = ({ isFavourite, ...parameters }) => {
         click_library: null,
         click_active_filters: {},
         ...parameters,
+        click_label: isFavourite ? 'Remove from favourites' : parameters.click_label,
     };
     console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);

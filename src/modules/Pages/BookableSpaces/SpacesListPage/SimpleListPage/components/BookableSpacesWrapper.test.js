@@ -1731,7 +1731,7 @@ describe('BookableSpacesWrapper browser back navigation', () => {
                 event: 'library spaces click',
                 click_category: 'space',
                 click_action: 'deselect',
-                click_label: 'Unfavourite Space Space999 in Central Library',
+                click_label: 'Remove from favourites',
                 click_class: 'space-101-detail-unfavourite',
                 click_url: null,
                 click_space_name: 'Silent study Space999',
