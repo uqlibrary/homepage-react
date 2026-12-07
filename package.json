@@ -140,7 +140,7 @@
         "typescript-eslint": "^8.61.1",
         "webpack": "^5.112.2",
         "webpack-cli": "^7.0.3",
-        "webpack-dev-server": "^5.2.6"
+        "webpack-dev-server": "^5.2.7"
     },
     "dependencies": {
         "@babel/runtime": "^7.27.0",
@@ -205,7 +205,7 @@
         "react-intersection-observer": "^9.8.0",
         "react-leaflet": "^5.0.0",
         "react-redux": "^9",
-        "react-router": "^7.18.0",
+        "react-router": "^7.18.5",
         "redux": "5.0.1",
         "redux-thunk": "^3.1.0",
         "regenerator-runtime": "^0.13.11",
@@ -220,7 +220,8 @@
         "postcss": "^8.5.18",
         "browserslist": "^4.28.8",
         "nanoid": "^3.3.18",
-        "follow-redirects": ">=1.16.1"
+        "follow-redirects": ">=1.16.1",
+        "websocket-driver": "0.8.0"
     },
     "engines": {
         "npm": ">=11.12.1",
