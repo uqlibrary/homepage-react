@@ -338,8 +338,9 @@ describe('MembershipList', () => {
 
     const renewingPage = [{ id: '103', type: 'community', status: 'renewing', first_name: 'Renewing', sn: 'Member' }];
 
+    // The API answers a send with an empty 204, so the action resolves with nothing.
     it('reports a sent renewal email in a dialog naming the applicant', async () => {
-        const resendRenewalEmail = jest.fn().mockResolvedValue(true);
+        const resendRenewalEmail = jest.fn().mockResolvedValue(undefined);
         setup({ memberships: renewingPage, actions: { resendRenewalEmail } });
 
         await userEvent.click(screen.getByTestId('membership-resend-103'));
@@ -355,17 +356,18 @@ describe('MembershipList', () => {
         await waitFor(() => expect(screen.queryByTestId('dialogbox-membership-resend')).not.toBeInTheDocument());
     });
 
-    it('reports a renewal email the endpoint declined to send', async () => {
-        const resendRenewalEmail = jest.fn().mockResolvedValue(false);
+    it('counts an empty answer as sent, not as a refusal', async () => {
+        const resendRenewalEmail = jest.fn().mockResolvedValue('');
         setup({ memberships: renewingPage, actions: { resendRenewalEmail } });
 
         await userEvent.click(screen.getByTestId('membership-resend-103'));
 
         await waitFor(() =>
             expect(screen.getByTestId('message-content')).toHaveTextContent(
-                'Renewing Member: Unfortunately, the renewal email could not be sent. Please try again later.',
+                'Renewing Member: Renewal email sent successfully.',
             ),
         );
+        expect(screen.getByTestId('message-content')).not.toHaveTextContent('could not be sent');
     });
 
     it('reports a resend that could not be reached as not sent', async () => {
@@ -375,6 +377,20 @@ describe('MembershipList', () => {
         await userEvent.click(screen.getByTestId('membership-resend-103'));
 
         await waitFor(() => expect(screen.getByTestId('message-content')).toHaveTextContent('could not be sent'));
+    });
+
+    it('shows the reason the backend gives for refusing a resend', async () => {
+        // The interceptor turns the API's 422 into an object carrying its message.
+        const refusal =
+            'This member has a payment waiting for an admin to check. Confirm them before sending a renewal email.';
+        const resendRenewalEmail = jest.fn().mockRejectedValue({ status: 422, message: refusal });
+        setup({ memberships: renewingPage, actions: { resendRenewalEmail } });
+
+        await userEvent.click(screen.getByTestId('membership-resend-103'));
+
+        await waitFor(() =>
+            expect(screen.getByTestId('message-content')).toHaveTextContent(`Renewing Member: ${refusal}`),
+        );
     });
 
     it('exports the whole matching set to a named CSV file', async () => {

@@ -403,8 +403,10 @@ export const MEMBERSHIP_FORM_DATA_API = () => ({ apiUrl: 'membership' });
 // Submit a new membership application.
 export const MEMBERSHIP_CREATE_API = () => ({ apiUrl: 'membership' });
 
-// Read a single application back by id — the received page falls back to this on a reload.
-export const MEMBERSHIP_BY_ID_API = ({ id }) => ({ apiUrl: `membership/${id}` });
+// Read an application back by id on the received page, after a reload or from a bookmarked link. The route is
+// open, so it answers an applicant who isn't signed in, but only while the application is unconfirmed and only
+// with its id, type, status and payment link.
+export const MEMBERSHIP_RECEIVED_API = ({ id }) => ({ apiUrl: `membership/${id}/received` });
 
 // Record a payment against an application, from the gateway's return leg.
 export const MEMBERSHIP_PAYMENT_API = ({ id }) => ({ apiUrl: `membership/${id}/payment` });

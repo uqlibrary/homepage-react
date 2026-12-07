@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import { mui1theme } from 'config';
@@ -16,29 +17,27 @@ const { redirectTo } = require('helpers/redirect');
 
 beforeEach(() => redirectTo.mockClear());
 
+const tree = (props, route) => (
+    <StyledEngineProvider injectFirst>
+        <ThemeProvider theme={mui1theme}>
+            <MemoryRouter initialEntries={[route]}>
+                <Routes>
+                    <Route path="/membership/received/:id" element={<MembershipReceived {...props} />} />
+                    <Route path="/membership/received" element={<MembershipReceived {...props} />} />
+                </Routes>
+            </MemoryRouter>
+        </ThemeProvider>
+    </StyledEngineProvider>
+);
+
 const setup = (props = {}, route = '/membership/received/abc-123') => {
     const actions = { loadMembership: jest.fn(), ...props.actions };
 
-    const utils = render(
-        <StyledEngineProvider injectFirst>
-            <ThemeProvider theme={mui1theme}>
-                <MemoryRouter initialEntries={[route]}>
-                    <Routes>
-                        <Route
-                            path="/membership/received/:id"
-                            element={<MembershipReceived {...{ ...props, actions }} />}
-                        />
-                        <Route
-                            path="/membership/received"
-                            element={<MembershipReceived {...{ ...props, actions }} />}
-                        />
-                    </Routes>
-                </MemoryRouter>
-            </ThemeProvider>
-        </StyledEngineProvider>,
-    );
+    const utils = render(tree({ ...props, actions }, route));
+    // Swap in new store props, the way the store delivers a record read back after the page opened.
+    const rerenderWith = next => utils.rerender(tree({ ...props, ...next, actions }, route));
 
-    return { ...utils, actions };
+    return { ...utils, actions, rerenderWith };
 };
 
 describe('MembershipReceived', () => {
@@ -78,9 +77,9 @@ describe('MembershipReceived', () => {
         });
 
         // The application went through - only reading it back did not - so it is not reported as a failure.
-        // This is not an edge case for an applicant: the API serves a membership record to Library staff
-        // alone, so every reload of this page lands here. Their application is fine and nothing they can do
-        // will re-read it, so the page says so and hands them what AskUs will ask for.
+        // The API reads an application back only while it is unconfirmed, so an applicant who returns after
+        // staff have processed it lands here. Their application is fine and nothing they can do will re-read
+        // it, so the page says so and hands them what AskUs will ask for.
         describe('when the record cannot be read back', () => {
             const forbidden = { membership: null, membershipError: 'Forbidden' };
 
@@ -131,6 +130,97 @@ describe('MembershipReceived', () => {
                 expect(screen.queryByTestId('membership-received-reference')).not.toBeInTheDocument();
                 expect(screen.getByTestId('membership-received-askus')).toBeInTheDocument();
             });
+        });
+    });
+
+    // Back from UQ Payments can restore the page from the browser's page cache with the record it had before.
+    // The applicant may have paid since, so the record is read again.
+    describe('coming back from the page cache', () => {
+        const community = {
+            id: 'abc-123',
+            type: MEMBERSHIP_TYPES.COMMUNITY,
+            uq_payments_url: 'https://payments.uq.edu.au/pay?x=1',
+        };
+        const pageShow = persisted => {
+            const event = new Event('pageshow');
+            event.persisted = persisted;
+            act(() => {
+                window.dispatchEvent(event);
+            });
+        };
+
+        it('reads the application again when the page is restored from the cache', () => {
+            const { actions } = setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.FRYER } });
+
+            pageShow(true);
+
+            expect(actions.loadMembership).toHaveBeenCalledWith('abc-123');
+        });
+
+        it('does not read it again on an ordinary page show', () => {
+            const { actions } = setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.FRYER } });
+
+            pageShow(false);
+
+            expect(actions.loadMembership).not.toHaveBeenCalled();
+        });
+
+        it('has nothing to read again when there is no id in the link', () => {
+            const { actions } = setup({ membership: { type: MEMBERSHIP_TYPES.FRYER } }, '/membership/received');
+
+            pageShow(true);
+
+            expect(actions.loadMembership).not.toHaveBeenCalled();
+        });
+
+        it('stops listening once the page is gone', () => {
+            const { actions, unmount } = setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.FRYER } });
+            unmount();
+
+            pageShow(true);
+
+            expect(actions.loadMembership).not.toHaveBeenCalled();
+        });
+
+        // The fresh answer decides what shows, and a restored page never sends them to the gateway by itself.
+        it('offers Pay now from the fresh answer without redirecting', async () => {
+            const { rerenderWith } = setup({ membership: community });
+            await waitFor(() => expect(redirectTo).toHaveBeenCalledTimes(1));
+            redirectTo.mockClear();
+
+            pageShow(true);
+            rerenderWith({ membership: { ...community, uq_payments_url: 'https://payments.uq.edu.au/pay?x=2' } });
+
+            expect(screen.getByTestId('membership-received-pay')).toBeEnabled();
+            expect(redirectTo).not.toHaveBeenCalled();
+        });
+
+        // The store keeps the old record when a read fails, so the stale link must not come back as a button.
+        it('offers no payment from the old record when the fresh read fails', async () => {
+            const { rerenderWith } = setup({ membership: community });
+            await waitFor(() => expect(redirectTo).toHaveBeenCalledTimes(1));
+            redirectTo.mockClear();
+
+            pageShow(true);
+            rerenderWith({ membership: community, membershipError: 'Forbidden' });
+
+            expect(screen.getByTestId('membership-received-load-error')).toBeInTheDocument();
+            expect(screen.queryByTestId('membership-received-payment')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('membership-received-pay')).not.toBeInTheDocument();
+            expect(redirectTo).not.toHaveBeenCalled();
+        });
+
+        it('shows the neutral notice when the fresh answer has no payment link', async () => {
+            const { rerenderWith } = setup({ membership: community });
+            await waitFor(() => expect(redirectTo).toHaveBeenCalledTimes(1));
+
+            pageShow(true);
+            rerenderWith({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.COMMUNITY } });
+
+            expect(screen.getByTestId('membership-received-no-payment-url')).toHaveTextContent(
+                received.noPaymentLink.paid,
+            );
+            expect(screen.queryByTestId('membership-received-pay')).not.toBeInTheDocument();
         });
     });
 
@@ -194,15 +284,48 @@ describe('MembershipReceived', () => {
             await waitFor(() => expect(payNow).toBeDisabled());
         });
 
-        // With no payment url there is nowhere to send them, so it says so rather than navigating nowhere.
-        it('says so rather than navigating nowhere when there is no payment url', () => {
+        // A reload, or Back from the gateway without the browser's page cache, reads the record back. Sending
+        // the applicant to the gateway again then would leave them no way off this page, so they get the
+        // button instead.
+        it('offers the button rather than redirecting when the record is read back after a reload', async () => {
+            const { rerenderWith } = setup({ membership: null });
+            rerenderWith({ membership: community });
+
+            const payNow = screen.getByTestId('membership-received-pay');
+            expect(payNow).toBeEnabled();
+            expect(redirectTo).not.toHaveBeenCalled();
+
+            await userEvent.click(payNow);
+
+            expect(redirectTo).toHaveBeenCalledWith('https://payments.uq.edu.au/pay?x=1');
+            expect(screen.getByTestId('membership-redirecting')).toHaveTextContent(received.redirecting);
+        });
+
+        // The API sends no payment url once the applicant has paid, and the page can't tell that apart from a
+        // missing url. So it neither sends them anywhere nor says anything failed, and its wording fits both.
+        it('gives wording that holds whether or not they have paid when there is no payment url', () => {
             setup({ membership: { id: 'abc-123', type: MEMBERSHIP_TYPES.COMMUNITY } });
 
-            expect(screen.getByTestId('membership-received-no-payment-url')).toHaveTextContent(
-                received.paymentUnavailable,
+            const notice = screen.getByTestId('membership-received-no-payment-url');
+            expect(notice).toHaveTextContent(received.noPaymentLink.paid);
+            expect(notice).toHaveTextContent(received.noPaymentLink.unpaid);
+            expect(notice.textContent).not.toMatch(/fail|could not be/i);
+            expect(screen.getByTestId('membership-received-reference')).toHaveTextContent('abc-123');
+            expect(screen.getByTestId('membership-received-askus')).toHaveAttribute(
+                'href',
+                expect.stringContaining('abc-123'),
             );
             expect(screen.queryByTestId('membership-received-pay')).not.toBeInTheDocument();
             expect(redirectTo).not.toHaveBeenCalled();
+        });
+
+        it('leaves out the reference with no payment url when there is no id to quote', () => {
+            setup({ membership: { type: MEMBERSHIP_TYPES.COMMUNITY } }, '/membership/received');
+
+            expect(screen.getByTestId('membership-received-no-payment-url')).toHaveTextContent(
+                received.noPaymentLink.unpaid,
+            );
+            expect(screen.queryByTestId('membership-received-reference')).not.toBeInTheDocument();
         });
     });
 

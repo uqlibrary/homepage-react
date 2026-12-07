@@ -195,7 +195,8 @@ export default {
             confirmButtonLabel: 'Yes, delete',
             cancelButtonLabel: 'Cancel',
         },
-        // Feedback after a resend: the endpoint says whether it sent, so the admin is told either way. The
+        // Feedback after a resend. The API answers a send with an empty 204, and `sent` is shown then. `notSent` is
+        // shown when the request never reached the API; a refusal shows the API's own reason instead. The
         // applicant's name is prefixed by the caller, since the same dialog fronts a resend for any row.
         resendDialog: {
             confirmationBoxId: 'membership-resend',
