@@ -387,7 +387,7 @@ describe('BookableSpacesList campus selection', () => {
                 event: 'library spaces click',
                 click_category: 'space',
                 click_action: 'deselect',
-                click_label: 'Unfavourite Space St Lucia space in Central Library',
+                click_label: 'Remove from favourites',
                 click_class: 'space-101-detail-unfavourite',
                 click_url: null,
                 click_space_name: 'St Lucia space',
