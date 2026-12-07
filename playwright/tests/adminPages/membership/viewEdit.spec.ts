@@ -8,6 +8,7 @@ import { assertAccessibility } from '@uq/pw/lib/axe';
 const ADMIN = 'uqpkopit';
 
 const CONFIRMED = '00000000-0000-0000-0000-000000000102';
+const PAID = '00000000-0000-0000-0000-000000000101';
 const ROW = (id: string) => `membership-row-${id}`;
 
 test.describe('Membership admin view/edit application', () => {
@@ -40,6 +41,19 @@ test.describe('Membership admin view/edit application', () => {
         // The dialog closes, and the card reflects the saved surname.
         await expect(page.getByTestId('dialogbox-membership-view')).toHaveCount(0);
         await expect(page.getByTestId(ROW(CONFIRMED)).getByRole('heading')).toContainText('Corrected');
+    });
+
+    test('editing a paid application keeps the receipt the API has stored', async ({ page }) => {
+        await page.goto(`/admin/membership?user=${ADMIN}`);
+        await page.getByTestId(ROW(PAID)).getByTestId(`membership-view-${PAID}`).click();
+
+        await page.getByTestId('sn-input').fill('Corrected');
+        await page.getByTestId('save-membership-view').click();
+
+        // The API answers an edit with the stored payment results, so the card still shows the receipt.
+        await expect(page.getByTestId('dialogbox-membership-view')).toHaveCount(0);
+        await expect(page.getByTestId(ROW(PAID)).getByRole('heading')).toContainText('Corrected');
+        await expect(page.getByTestId(`membership-receipt-${PAID}`)).toHaveText('R7654321');
     });
 
     test('an admin can close the record without saving', async ({ page }) => {

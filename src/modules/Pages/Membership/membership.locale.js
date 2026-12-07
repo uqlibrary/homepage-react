@@ -96,23 +96,30 @@ export default {
         loadFailed: {
             reassure: 'Your application has been received, and Library staff can see it.',
             explain:
-                'Your details are not shown again on this page once you have left or reloaded it, because a ' +
-                'membership application is only visible to Library staff.',
+                'Your application details cannot be shown on this page. This page only shows an application ' +
+                'until Library staff have processed it.',
             act:
                 'If your membership type requires payment, or you would like to check on your application, ' +
                 'please contact AskUs and quote your application reference.',
-            referenceLabel: 'Application reference',
-            askUs: {
-                label: 'askus@library.uq.edu.au',
-                email: 'askus@library.uq.edu.au',
-                subject: 'UQ Library Membership Application',
-            },
+        },
+        // Shown to a paying type when the API sends no payment link. The API leaves the link out once a payment
+        // has gone through, and the page can't tell that apart from a missing link, so the wording fits both.
+        noPaymentLink: {
+            paid:
+                'If you have already paid, you do not need to do anything more. You will be notified by email ' +
+                'when your application has been processed.',
+            unpaid:
+                'If you have not paid yet, please contact AskUs and quote your application reference so we ' +
+                'can arrange payment.',
+        },
+        referenceLabel: 'Application reference',
+        askUs: {
+            label: 'askus@library.uq.edu.au',
+            email: 'askus@library.uq.edu.au',
+            subject: 'UQ Library Membership Application',
         },
         payNow: 'Pay now',
         redirecting: 'Redirecting to UQ Payments..',
-        paymentUnavailable:
-            'This application requires payment, but the payment page could not be reached. Please contact the ' +
-            'Library to arrange payment.',
         backToHomePage: {
             label: 'Back to UQ Library home page',
             url: 'https://www.library.uq.edu.au/',

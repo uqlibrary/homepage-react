@@ -187,16 +187,25 @@ describe('Membership actions', () => {
     });
 
     describe('resendRenewalEmail', () => {
-        it('resolves with a truthy result when the email is sent', async () => {
-            mockApi.onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl).reply(200, true);
+        // The API answers a send with 204 and an empty body.
+        it('resolves without dispatching a failure when the API answers an empty 204', async () => {
+            mockApi.onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl).reply(204);
 
-            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).resolves.toBe(true);
+            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).resolves.toBeUndefined();
+            expect(mockActionsStore.getActions()).toEqual([]);
         });
 
-        it('resolves with a falsy result when the endpoint reports it did not send', async () => {
-            mockApi.onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl).reply(200, false);
+        it('rejects with the API message when the member has a payment waiting to be checked', async () => {
+            const refusal =
+                'This member has a payment waiting for an admin to check. Confirm them before sending a renewal email.';
+            mockApi
+                .onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl)
+                .reply(422, [refusal]);
 
-            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).resolves.toBe(false);
+            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).rejects.toMatchObject({
+                message: refusal,
+            });
+            expect(mockActionsStore.getActions()).toHaveDispatchedActions([actions.MEMBERSHIP_SAVE_FAILED]);
         });
 
         it('dispatches save failed and rejects when the request cannot be reached', async () => {
@@ -280,9 +289,11 @@ describe('Membership actions', () => {
     });
 
     describe('loadMembership', () => {
-        it('dispatches loading then loaded with the record', async () => {
+        // The open received route, not the admin-only membership/{id}, so an applicant who isn't signed in gets
+        // their application back.
+        it('dispatches loading then loaded with the record from the open received route', async () => {
             const record = { id: 'abc-123', type: 'community', status: 'unconfirmed' };
-            mockApi.onGet(repositories.routes.MEMBERSHIP_BY_ID_API({ id: 'abc-123' }).apiUrl).reply(200, record);
+            mockApi.onGet('membership/abc-123/received').reply(200, record);
 
             await mockActionsStore.dispatch(loadMembership('abc-123'));
 
@@ -290,10 +301,11 @@ describe('Membership actions', () => {
                 actions.MEMBERSHIP_LOADING,
                 actions.MEMBERSHIP_LOADED,
             ]);
+            expect(mockApi.history.get.map(request => request.url)).toEqual(['membership/abc-123/received']);
         });
 
-        it('dispatches loading then failed when the record cannot be read', async () => {
-            mockApi.onGet(repositories.routes.MEMBERSHIP_BY_ID_API({ id: 'abc-123' }).apiUrl).reply(403);
+        it('dispatches loading then failed when the application is no longer unconfirmed', async () => {
+            mockApi.onGet(repositories.routes.MEMBERSHIP_RECEIVED_API({ id: 'abc-123' }).apiUrl).reply(403);
 
             await mockActionsStore.dispatch(loadMembership('abc-123'));
 
