@@ -53,6 +53,12 @@ const EventPanel = ({
     };
 
     const updateEventDate = newDate => {
+        if (newDate === null) {
+            handleChange('action_date')(null);
+            handleChange('isManualDate')(false);
+            return;
+        }
+
         const manualDate = newDate.isBefore(moment(), 'day');
         /* istanbul ignore next */
         if (newDate.isValid()) {

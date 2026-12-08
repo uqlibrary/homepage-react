@@ -61,6 +61,7 @@ module.exports = {
         },
         historyApiFallback: true,
         host: url,
+        hot: 'only',
         server: {
             type: 'http',
         },

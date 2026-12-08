@@ -144,7 +144,7 @@ export const trackSpacesPageView = (pageTitle, pageViewKey) => {
         event: event.PAGE_VIEW,
         page_title: pageTitle,
     };
-    console.log('GA PAGETITLE PUSH', trackingData);
+    //console.log('GA PAGETITLE PUSH', trackingData);
     window.dataLayer.push(trackingData);
     lastTrackedPageView = pageViewKey ? { dataLayer: window.dataLayer, pageViewKey } : null;
 };
@@ -161,7 +161,7 @@ export const trackSpacesNavigationClick = parameters => {
         click_active_filters: {},
         ...parameters,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
 
@@ -205,7 +205,7 @@ export const trackSpacesFavouriteClick = ({ isFavourite, ...parameters }) => {
         ...parameters,
         click_label: isFavourite ? 'Remove from favourites' : parameters.click_label,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
 
@@ -221,7 +221,7 @@ export const trackSpacesFilterSelection = ({ filterName, selection, clickClass, 
         click_space_name: null,
         ...clickContext,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
 
@@ -237,7 +237,7 @@ export const trackSpacesFilterGroupToggle = ({ isExpanded, filterName, clickClas
         click_space_name: null,
         ...clickContext,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
 
@@ -253,7 +253,7 @@ export const trackSpacesFilterCheckbox = ({ isChecked, filterGroupName, filterNa
         click_space_name: null,
         ...clickContext,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
 
@@ -269,7 +269,7 @@ export const trackSpacesFilterPillDismissal = ({ filterName, clickClass, clickCo
         click_space_name: null,
         ...clickContext,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
 
@@ -285,6 +285,6 @@ export const trackSpacesFilterReset = ({ clickLabel, clickClass, clickContext })
         click_space_name: null,
         ...clickContext,
     };
-    console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
+    // console.log('GA SPACES CLICK PUSH', JSON.stringify(trackingData, null, 2));
     window.dataLayer.push(trackingData);
 };
