@@ -31,8 +31,6 @@ module.exports = {
     devtool: process.env.PW_IS_RUNNING ? false : 'source-map',
     entry: {
         browserUpdate: join(__dirname, 'public', 'browser-update.js'),
-        webpackDevClient: `webpack-dev-server/client?http://${url}:${port}`,
-        webPackDevServer: 'webpack/hot/only-dev-server',
         index: join(__dirname, 'src', 'index.js'),
     },
     output: {
@@ -59,7 +57,7 @@ module.exports = {
         headers: { 'X-Custom-Header': 'yes' },
         historyApiFallback: true,
         host: url,
-        // hot: true,
+        hot: 'only',
         server: {
             type: 'http',
         },
@@ -158,7 +156,6 @@ module.exports = {
             clear: false,
         }),
         enableFastRefresh && new ReactRefreshWebpackPlugin(),
-        new webpack.HotModuleReplacementPlugin(),
         new webpack.NoEmitOnErrorsPlugin(),
         new webpack.DefinePlugin({
             __DEVELOPMENT__: true,
