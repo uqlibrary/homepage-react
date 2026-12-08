@@ -435,8 +435,7 @@ mock.onGet(routes.MEMBERSHIP_FORM_DATA_API().apiUrl).reply(withDelay([200, membe
 // The membership types and their expiry dates, for the admin settings screen. The save mirrors the API: a date
 // equal to the computed one, or a blank one, drops the override and returns the type to its computed date; any
 // other date is stored as an override. The in-memory copy is updated so a change persists across a reload the
-// way the real store would hold it. Ordered before the single-record GET so `membership_types` is not read as a
-// record id.
+// way the real store would hold it.
 mock.onGet(routes.MEMBERSHIP_TYPES_API().apiUrl).reply(withDelay([200, membershipTypes]));
 
 // A well-formed but impossible date - a month past 12 or a day past 31 - models the backend refusing the value.
@@ -445,8 +444,8 @@ const isImpossibleDate = value => {
     return day > 31 || month > 12;
 };
 
-mock.onPost(new RegExp('^membership_type/[^/]+$')).reply(config => {
-    const name = config.url.split('/')[1];
+mock.onPost(new RegExp('^membership/admin/types/[^/]+$')).reply(config => {
+    const name = config.url.split('/')[3];
     const posted = JSON.parse(config.data);
     if (posted.expiry && isImpossibleDate(posted.expiry)) {
         return withDelay([500, { message: 'The expiry date could not be saved.' }])();
@@ -480,7 +479,7 @@ const isMembershipAdmin = () =>
     (mockData.accounts[user]?.groups ?? []).some(group => group.includes('lib_libapi_MembershipAdmins'));
 
 // The received page reads an application back through this open route on a reload. Registered before the
-// membership/{id} and membership/{id}/{code} mocks, the same as the API, so `received` is not read as a code.
+// membership/{id}/{code} mock so `received` is not read as a code.
 // The route has no auth, so anyone with the id can read it, and the answer is limited to what the page needs.
 // membershipReceived covers the 403, 404 and payment link cases.
 mock.onGet(new RegExp('^membership/[0-9a-f-]{36}/received$')).reply(config => {
@@ -489,8 +488,8 @@ mock.onGet(new RegExp('^membership/[0-9a-f-]{36}/received$')).reply(config => {
 });
 
 // The admin-only full record. An applicant who isn't in the admin group is refused.
-mock.onGet(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config =>
-    withDelay(membershipAdminRead(config.url.split('/')[1], isMembershipAdmin()))(),
+mock.onGet(new RegExp('^membership/admin/[0-9a-f-]{36}$')).reply(config =>
+    withDelay(membershipAdminRead(config.url.split('/')[2], isMembershipAdmin()))(),
 );
 
 // Recording a payment on the gateway's return leg. The API answers with the id alone, and leaves the member
@@ -500,7 +499,7 @@ mock.onPost(new RegExp('^membership/[^/]+/payment$')).reply(config =>
     withDelay(membershipPaymentRecorded(config.url.split('/')[1], JSON.parse(config.data)))(),
 );
 
-// A renewal link — membership/{id}/{code} — resolves to the record the form opens prefilled.
+// A renewal link (membership/{id}/{code}) resolves to the record the form opens prefilled.
 mock.onGet(new RegExp(`^membership/${membershipRenewal.id}/[^/]+$`)).reply(withDelay([200, membershipRenewal]));
 
 // Submitting a renewal answers with the saved record. It keeps the stored type and clears the payment results,
@@ -525,8 +524,8 @@ mock.onGet(new RegExp('^file/membership/[^/]+$')).reply(withDelay([200, [`${wind
 // (id 104) - answers with a 4xx carrying that reason as a message, so the admin is told what actually failed
 // rather than having a 200 unpacked to discover it did. The message travels as the API frames it, a
 // single-element array.
-mock.onPost(new RegExp('^membership/[^/]+/confirm$')).reply(config => {
-    const id = config.url.split('/')[1];
+mock.onPost(new RegExp('^membership/admin/[^/]+/confirm$')).reply(config => {
+    const id = config.url.split('/')[2];
     const membership = membershipList.find(item => item.id === id);
     if (id.endsWith('104')) {
         return withDelay([422, ['This applicant is already a member.']])();
@@ -544,7 +543,7 @@ mock.onPost(new RegExp('^membership/[^/]+/confirm$')).reply(config => {
 //
 // locale.global.errorMessages has no 400, so the first arrives at the page as a bare axios Error and the page
 // supplies wording of its own; the second is merged over the 422 wording by the interceptor and shown as-is.
-mock.onPost(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
+mock.onPost(new RegExp('^membership/admin/[0-9a-f-]{36}$')).reply(config => {
     const membership = JSON.parse(config.data);
     if (String(membership.barcode).endsWith('0000')) {
         return withDelay([
@@ -573,8 +572,8 @@ mock.onPost(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
 // Resending a renewal email. The API answers a send with 204 and an empty body. A member who has paid but
 // isn't confirmed yet is refused with a 422. The body is a one-element array holding the message, as the API
 // sends it.
-mock.onGet(new RegExp('^membership/[^/]+/mail$')).reply(config => {
-    const id = config.url.split('/')[1];
+mock.onGet(new RegExp('^membership/admin/[^/]+/mail$')).reply(config => {
+    const id = config.url.split('/')[2];
     if (hasPaymentAwaitingCheck(findMembership(id))) {
         return withDelay([422, [RENEWAL_EMAIL_PAYMENT_WAITING]])();
     }
@@ -583,7 +582,7 @@ mock.onGet(new RegExp('^membership/[^/]+/mail$')).reply(config => {
 
 // Deleting an application - reached at the same address as reading one by id, with the DELETE method, so it
 // does not collide with the GET above.
-mock.onDelete(new RegExp('^membership/[0-9a-f-]{36}$')).reply(withDelay([200, { status: 'ok' }]));
+mock.onDelete(new RegExp('^membership/admin/[0-9a-f-]{36}$')).reply(withDelay([200, { status: 'ok' }]));
 
 // The admin back-office at /admin/membership. The real queue is ~9,500 applications, so this endpoint answers
 // with one searched, filtered, ordered page at a time inside an envelope - `{ data, pagination, counts }`. The
@@ -596,7 +595,7 @@ const membershipSortKey = membership => {
     return `${year}${month}${day}${time.replace(/:/g, '')}`;
 };
 
-mock.onGet(new RegExp('^memberships')).reply(config => {
+mock.onGet(new RegExp('^membership/admin/memberships')).reply(config => {
     const params = config.params ?? {};
     const name = params['filter[name]'];
     const type = params['filter[type]'];
