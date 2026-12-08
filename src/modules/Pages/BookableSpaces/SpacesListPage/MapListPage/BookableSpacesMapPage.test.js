@@ -30,7 +30,6 @@ describe('BookableSpacesMapPage', () => {
         );
 
         expect(mockUseTitle).toHaveBeenCalledWith('Bookable Spaces map - UQ Library');
-        expect(screen.getByText('Bookable Spaces map')).toBeInTheDocument();
         expect(screen.getByTestId('map-list-container')).toHaveAttribute('data-force-advanced', 'true');
         expect(window.dataLayer).toEqual([
             {

@@ -7,6 +7,10 @@ import { ContentLoader } from 'modules/SharedComponents/Toolbox/Loaders';
 import * as pages from 'modules/App/components/pages';
 import Grid from '@mui/material/Grid';
 import { getHomepageLink } from 'modules/Pages/LearningResources/shared/learningResourcesHelpers';
+import {
+    isSpacesMapResultsRoute,
+    SpacesMapAccessibilityAnnouncement,
+} from 'modules/Pages/BookableSpaces/Shared/SpacesMapAccessibilityAnnouncement';
 
 const isAdminPage = () => {
     return window.location.pathname.startsWith('/admin/') || window.location.hash.startsWith('#/admin/');
@@ -158,9 +162,13 @@ export const App = ({ account, actions }) => {
             }}
         >
             <div className="content-container" id="content-container" role="region" aria-label="Site content">
-                <div aria-live="polite" aria-atomic="true" style={srOnlyAnnouncementStyle}>
-                    {liveAnnouncement}
-                </div>
+                {isSpacesMapResultsRoute(location) ? (
+                    <SpacesMapAccessibilityAnnouncement />
+                ) : (
+                    <div aria-live="polite" aria-atomic="true" style={srOnlyAnnouncementStyle}>
+                        {liveAnnouncement}
+                    </div>
+                )}
                 <uq-header hidelibrarymenuitem="true" skipnavid="content" />
                 <uq-site-header sitetitle={homepageLabel} siteurl={homepagelink}>
                     <span slot="site-utilities">
