@@ -535,7 +535,7 @@ export const findMembership = id =>
     readSaved()[id] ?? serverSideRecords()[id] ?? [...membershipList, membershipRenewal].find(item => item.id === id);
 
 /**
- * What the admin-only GET membership/{id} answers, as [status, body]: the stored record for an admin, 403 for
+ * What the admin-only GET membership/admin/{id} answers, as [status, body]: the stored record for an admin, 403 for
  * anyone else, and 404 for an unknown id.
  */
 export const membershipAdminRead = (id, isAdmin) => {
