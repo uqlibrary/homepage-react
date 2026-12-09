@@ -34,7 +34,7 @@
         "test:e2e:debug": "playwright show-trace",
         "test:e2e:cc": "cross-env NODE_ENV=cc npm run test:e2e",
         "posttest:e2e:cc": "rm -rf .nyc_output",
-        "test:unit": "cross-env NODE_ENV=test FULL_PATH=http://localhost jest",
+        "test:unit": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test FULL_PATH=http://localhost jest",
         "test:unit:ci": "npm run test:unit -- --ci --silent --no-warnings --maxWorkers=4 --workerIdleMemoryLimit=1024MB --testPathIgnorePatterns=\"$(node -p \"require('./package.json').jest.testPathIgnorePatterns.join('|')\")\"",
         "test:unit:ci:nocoverage": "npm run test:unit:ci -- --no-coverage",
         "test:unit:ci1:skipcoverage": "npm run test:unit -- --ci --runInBand --no-coverage --testPathIgnorePatterns=SharedComponents",
@@ -153,8 +153,7 @@
         "@mui/material": "^7.3.11",
         "@mui/x-data-grid": "^7.29.13",
         "@mui/x-date-pickers": "^7.12.0",
-        "@sentry/browser": "^10.28.0",
-        "@sentry/react": "^10.28.0",
+        "@sentry/react": "^10.78.0",
         "@tiptap/core": "^3.31.3",
         "@tiptap/extension-bold": "^3.31.3",
         "@tiptap/extension-document": "^3.31.3",
@@ -205,7 +204,7 @@
         "react-intersection-observer": "^9.8.0",
         "react-leaflet": "^5.0.0",
         "react-redux": "^9",
-        "react-router": "^7.18.5",
+        "react-router": "^8.5.3",
         "redux": "5.0.1",
         "redux-thunk": "^3.1.0",
         "regenerator-runtime": "^0.13.11",
@@ -235,73 +234,6 @@
         "last 2 Safari versions",
         "last 2 iOS versions"
     ],
-    "babel": {
-        "presets": [
-            "@babel/env",
-            "@babel/react",
-            "@babel/preset-typescript"
-        ],
-        "env": {
-            "production": {
-                "presets": [
-                    [
-                        "@babel/preset-env",
-                        {
-                            "modules": false,
-                            "useBuiltIns": "usage",
-                            "corejs": 3
-                        }
-                    ],
-                    "@babel/react",
-                    "@babel/preset-typescript"
-                ],
-                "plugins": [
-                    "@babel/plugin-transform-react-constant-elements",
-                    "transform-react-remove-prop-types",
-                    "@babel/plugin-proposal-export-default-from"
-                ]
-            },
-            "test": {
-                "plugins": [
-                    [
-                        "dynamic-import-node",
-                        {
-                            "noInterop": true
-                        }
-                    ],
-                    [
-                        "@babel/plugin-transform-runtime",
-                        {
-                            "helpers": false,
-                            "regenerator": true,
-                            "corejs": false
-                        }
-                    ],
-                    "@babel/plugin-proposal-export-default-from"
-                ]
-            },
-            "cc": {
-                "plugins": [
-                    [
-                        "dynamic-import-node",
-                        {
-                            "noInterop": true
-                        }
-                    ],
-                    [
-                        "@babel/plugin-transform-runtime",
-                        {
-                            "helpers": false,
-                            "regenerator": true,
-                            "corejs": false
-                        }
-                    ],
-                    "@babel/plugin-proposal-export-default-from",
-                    "istanbul"
-                ]
-            }
-        }
-    },
     "jest": {
         "transform": {
             ".*": "<rootDir>/node_modules/babel-jest"
@@ -382,6 +314,7 @@
         ],
         "testEnvironment": "jsdom",
         "testEnvironmentOptions": {
+            "customExportConditions": ["module-sync", "browser"],
             "url": "http://homepage-staging.library.uq.edu.au"
         }
     },

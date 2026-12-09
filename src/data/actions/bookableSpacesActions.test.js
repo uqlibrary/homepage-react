@@ -9,7 +9,7 @@ import {
     updateBookableSpaceOutage,
 } from './bookableSpacesActions';
 
-jest.mock('@sentry/browser');
+jest.mock('@sentry/react');
 
 describe('Bookable spaces outage action creators', () => {
     const MockDate = require('mockdate');

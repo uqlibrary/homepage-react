@@ -12,8 +12,6 @@ import {
     loadOwningTeams,
 } from './dlorActions';
 
-jest.mock('@sentry/browser');
-
 const dlorCreationRequest = {
     contents: 'tba',
 };
