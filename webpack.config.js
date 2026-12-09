@@ -47,6 +47,24 @@ module.exports = {
         pathinfo: true,
         publicPath: `http://${url}:${port}/`,
     },
+    // when navigating away before the js finishes loading (e.g. rapid navigation or Playwright tests).
+    // webpack-dev-middleware v8 reports these expected cancellations as
+    // ERR_STREAM_PREMATURE_CLOSE, so suppress this specific log to avoid noise.
+    infrastructureLogging: {
+        console: {
+            ...console,
+            error: (...args) => {
+                if (
+                    args[0] === '[webpack-dev-middleware] Stream error:' &&
+                    args[1]?.code === 'ERR_STREAM_PREMATURE_CLOSE'
+                ) {
+                    return;
+                }
+
+                console.error(...args);
+            },
+        },
+    },
     devServer: {
         client: {
             logging: 'info',
