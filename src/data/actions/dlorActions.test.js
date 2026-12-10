@@ -15,8 +15,6 @@ import {
 } from './dlorActions';
 import { DLOR_OBJECT_FILE_DESTROY_API, FILE_UPLOAD_PRESIGNED } from '../../repositories/routes';
 
-jest.mock('@sentry/browser');
-
 const dlorCreationRequest = {
     contents: 'tba',
 };

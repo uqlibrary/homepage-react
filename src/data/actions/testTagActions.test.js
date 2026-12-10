@@ -15,7 +15,7 @@ import {
     clearSaveAssetType,
 } from './testTagActions';
 
-jest.mock('@sentry/browser');
+jest.mock('@sentry/react');
 
 describe('Test & Tag actions', () => {
     const MockDate = require('mockdate');
