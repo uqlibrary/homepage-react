@@ -114,12 +114,7 @@ module.exports = {
                 use: {
                     loader: 'babel-loader',
                     options: {
-                        presets: ['@babel/preset-env', '@babel/preset-react', '@babel/preset-typescript'],
-                        plugins: [
-                            '@babel/plugin-proposal-export-default-from',
-                            enableFastRefresh && 'react-refresh/babel',
-                            'babel-plugin-istanbul',
-                        ].filter(Boolean),
+                        plugins: [enableFastRefresh && 'react-refresh/babel', 'babel-plugin-istanbul'].filter(Boolean),
                         sourceMaps: true,
                         inputSourceMap: true,
                     },

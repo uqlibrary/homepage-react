@@ -14,7 +14,7 @@ import {
 } from './account';
 import Cookies from 'js-cookie';
 
-jest.mock('@sentry/browser');
+jest.mock('@sentry/react');
 
 describe('Account action creators', () => {
     const MockDate = require('mockdate');

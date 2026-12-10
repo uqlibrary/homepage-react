@@ -7,7 +7,7 @@ import { logout } from 'data/actions/account';
 import { showAppAlert } from 'data/actions/app';
 import locale from 'locale/global';
 
-import * as Sentry from '@sentry/browser';
+import * as Sentry from '@sentry/react';
 
 import { LIB_HOURS_API, TRAINING_API } from '../repositories/routes';
 import { isDevEnv, isTest } from '../helpers/general';

@@ -221,13 +221,8 @@ const webpackConfig = {
             {
                 test: /\.[jt]sx?$/,
                 include: [resolve(__dirname, 'src')],
-                exclude: [/node_modules/, /custom_modules/, '/src/mocks/'],
-                use: {
-                    loader: 'babel-loader',
-                    options: {
-                        plugins: ['@babel/plugin-proposal-export-default-from'],
-                    },
-                },
+                exclude: /src\/mocks/,
+                loader: 'babel-loader',
             },
             {
                 test: /\.s[ac]ss$/i,
