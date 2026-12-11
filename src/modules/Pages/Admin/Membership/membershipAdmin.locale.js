@@ -7,7 +7,8 @@ export default {
             'The membership backend database is being migrated to a new platform. ' +
             `Membership applications will be unavailable from ${when}.`,
         loading: 'Loading membership applications',
-        loadFailed: 'The membership applications could not be loaded. Please try again.',
+        loadFailed:
+            "We couldn't load the membership applications. Please check your internet connection and, if you're working off campus, that you're connected to the UQ VPN, then try again.",
         retry: 'Try again',
         reload: 'Reload applications',
         // The triage tiles: a count per status that doubles as the status filter.
@@ -238,7 +239,8 @@ export default {
                 'You can also just clear the field and click the update button.',
         ],
         loading: 'Loading membership types',
-        loadFailed: 'The membership types could not be loaded. Please try again.',
+        loadFailed:
+            "We couldn't load the membership types. Please check your internet connection and, if you're working off campus, that you're connected to the UQ VPN, then try again.",
         retry: 'Try again',
         // Names the list of types for a screen reader, since there are no column headers to say what it holds.
         caption: 'Membership types and their expiry dates',
