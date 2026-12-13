@@ -436,7 +436,10 @@ mock.onGet(routes.MEMBERSHIP_FORM_DATA_API().apiUrl).reply(withDelay([200, membe
 // equal to the computed one, or a blank one, drops the override and returns the type to its computed date; any
 // other date is stored as an override. The in-memory copy is updated so a change persists across a reload the
 // way the real store would hold it.
-mock.onGet(routes.MEMBERSHIP_TYPES_API().apiUrl).reply(withDelay([200, membershipTypes]));
+// `?responseType=membershipLoadError` fails both admin loads, so the load-failed alert can be seen.
+mock.onGet(routes.MEMBERSHIP_TYPES_API().apiUrl).reply(() =>
+    withDelay(responseType === 'membershipLoadError' ? [500, {}] : [200, membershipTypes])(),
+);
 
 // A well-formed but impossible date - a month past 12 or a day past 31 - models the backend refusing the value.
 const isImpossibleDate = value => {
@@ -596,6 +599,9 @@ const membershipSortKey = membership => {
 };
 
 mock.onGet(new RegExp('^membership/admin/memberships')).reply(config => {
+    if (responseType === 'membershipLoadError') {
+        return withDelay([500, {}])();
+    }
     const params = config.params ?? {};
     const name = params['filter[name]'];
     const type = params['filter[type]'];

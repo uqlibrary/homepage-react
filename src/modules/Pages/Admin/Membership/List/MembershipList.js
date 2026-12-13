@@ -302,7 +302,13 @@ export const MembershipList = ({
                         severity="error"
                         data-testid="membership-list-error"
                         action={
-                            <Button color="inherit" size="small" onClick={onReload} data-testid="membership-retry">
+                            <Button
+                                color="inherit"
+                                size="small"
+                                onClick={onReload}
+                                data-testid="membership-retry"
+                                sx={{ whiteSpace: 'nowrap' }}
+                            >
                                 {strings.retry}
                             </Button>
                         }
