@@ -656,7 +656,7 @@ describe('BookableSpacesList campus selection', () => {
                         ...toggle,
                         textContent: 'Toggle space details',
                         getAttribute: attribute =>
-                            (attribute === 'data-analytics-id' ? 'space-101-toggle-panel-button' : null),
+                            attribute === 'data-analytics-id' ? 'space-101-toggle-panel-button' : null,
                     },
                 },
                 space,
@@ -671,7 +671,7 @@ describe('BookableSpacesList campus selection', () => {
                     currentTarget: {
                         ...toggle,
                         getAttribute: attribute =>
-                            (attribute === 'data-analytics-id' ? 'space-101-toggle-panel-button' : null),
+                            attribute === 'data-analytics-id' ? 'space-101-toggle-panel-button' : null,
                     },
                 },
                 space,
@@ -2584,7 +2584,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                weeks: [{ Tuesday: { date: '2026-09-22', times: { currently_open: true } } }],
+                                dates: [{ Tuesday: { date: '2026-09-22', times: { currently_open: true } } }],
                             },
                         ],
                     },
@@ -2593,7 +2593,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                weeks: [{ Tuesday: { date: '2026-09-22', times: { currently_open: false } } }],
+                                dates: [{ Tuesday: { date: '2026-09-22', times: { currently_open: false } } }],
                             },
                         ],
                     },
@@ -2657,7 +2657,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                weeks: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '17:00:00' } }],
+                                dates: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '17:00:00' } }],
                             },
                         ],
                     },
@@ -2666,7 +2666,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                weeks: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '11:00:00' } }],
+                                dates: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '11:00:00' } }],
                             },
                         ],
                     },
@@ -2730,7 +2730,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                weeks: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '17:00:00' } }],
+                                dates: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '17:00:00' } }],
                             },
                         ],
                     },
