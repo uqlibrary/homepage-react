@@ -143,10 +143,6 @@ export const BookableSpacesManageSpaceTypes = ({
 }) => {
     const [cookies, setCookie] = useCookies();
 
-    const paginatorCookieName = 'spaces-list-paginator';
-    // const [rowsPerPage, setRowsPerPage] = React.useState(
-    //     Number(cookies?.[paginatorCookieName] ?? 5),
-    // );
     const rowsPerPage = getRowsPerPage(cookies);
     // const [pageNum, setPageNum] = React.useState(0);
     const pageNum = 0;
