@@ -1825,7 +1825,6 @@ export const DlorForm = ({
             mode === 'add'
                 ? actions.createDlor(valuesToSend, isDlorAdminUser(account))
                 : actions.updateDlor(dlorItem?.object_public_uuid, valuesToSend, isDlorAdminUser(account));
-        console.log('VALUES TO SEND ARE', valuesToSend);
         return saveDlorPromise.then(savedItem => {
             // Save admin notes after DLO is created or updated
             if (

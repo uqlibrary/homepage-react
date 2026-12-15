@@ -291,34 +291,6 @@ export const BookableSpacesManageFacilities = ({
     facilityTypeUpdated,
     bookableSpacesRoomList,
 }) => {
-    console.log('TOP ===');
-    console.log('TOP load facilityTypeList', facilityTypeList, facilityTypeListLoading, facilityTypeListError);
-    console.log('TOP updateGroupOrder initial=', facilityTypeList?.data?.facility_type_groups);
-    console.log(
-        'TOP load facilityTypeAdding loading=',
-        facilityTypeAdding,
-        '; error=',
-        facilityTypeAddError,
-        '; result=',
-        facilityTypeAdded,
-    );
-    console.log(
-        'TOP load facilityTypeGroupAdding loading=',
-        facilityTypeGroupAdding,
-        '; error=',
-        facilityTypeAddGroupError,
-        '; result=',
-        facilityTypeGroupAdded,
-    );
-    console.log(
-        'TOP load facilityTypeUpdated loading=',
-        facilityTypeUpdating,
-        '; error=',
-        facilityTypeUpdateError,
-        '; result=',
-        facilityTypeUpdated,
-    );
-
     const [cookies, setCookie] = useCookies();
 
     const tabOnLoad = 'editGroupsTab';
@@ -342,24 +314,20 @@ export const BookableSpacesManageFacilities = ({
 
     const [formValues, setFormValues2] = useState([]);
     const setFormValues = v => {
-        console.log('setFormValues', v);
         setFormValues2(v);
     };
 
     const [overlayLoaderVisible, setOverlayLoader2] = useState(false);
     const setOverlayLoader = v => {
-        console.log('setOverlayLoader', v);
         setOverlayLoader2(v);
     };
 
     const updateGroupOrder = valuesToSend => {
         /* istanbul ignore next */
         if (shouldPersistCypressSavedData(cookies, location?.host)) {
-            console.log('SET COOKIE', valuesToSend);
             setCookie('CYPRESS_DATA_SAVED', valuesToSend);
         }
 
-        console.log('updateGroupOrder', [...valuesToSend]);
         setOverlayLoader(true);
         setTimeout(() => {
             actions
@@ -379,7 +347,6 @@ export const BookableSpacesManageFacilities = ({
                     );
                 })
                 .finally(() => {
-                    console.log('updateGroupOrder finally', [...valuesToSend]);
                     // Reload facility types only once after all operations complete
                     actions.loadAllFacilityTypes();
                 });
@@ -912,7 +879,6 @@ export const BookableSpacesManageFacilities = ({
     }
 
     function openConfirmDeleteFacilityGroupDialog(e, facilityGroupDetails) {
-        console.log('facilityGroupDetails=', facilityGroupDetails);
         const line1 = `Do you really want to delete ${facilityGroupDetails?.facility_type_group_name}?`;
         const confirmationOKButton = document.getElementById('confDialogOkButton');
         !!confirmationOKButton &&
@@ -929,9 +895,6 @@ export const BookableSpacesManageFacilities = ({
             facilityTypeList?.data?.facility_type_groups?.find(
                 g => g?.facility_type_group_id === parseInt(groupId, 10),
             ) || /* istanbul ignore next */ {};
-        console.log('buttonClicked=', buttonClicked);
-        console.log('groupId=', groupId);
-        console.log('thisGroup=', thisGroup);
 
         const facilityGroupName = thisGroup?.facility_type_group_name || /* istanbul ignore next */ 'unknown';
         const facilityOpenRadioOn = thisGroup?.facility_type_group_loads_open === 1 ? 'checked' : '';
@@ -970,7 +933,6 @@ export const BookableSpacesManageFacilities = ({
         displayUserWarningMessage(warningMessage, count > 0);
 
         const dialogBodyElement = document.getElementById('dialogBody');
-        console.log('dialogBodyElement=', dialogBodyElement);
         !!dialogBodyElement && (dialogBodyElement.innerHTML = formBody);
 
         const saveButton = document.getElementById('saveButton');

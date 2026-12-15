@@ -33,14 +33,6 @@ export const BookableSpacesDetailPage = ({
     // spacesFavouritesLoading,
     spacesFavouritesError,
 }) => {
-    console.log(
-        'BookableSpacesDetailPage start bookableSpace =',
-        bookableSpaceGetting,
-        bookableSpaceGetError,
-        bookableSpaceGetResult,
-    );
-    console.log('BookableSpacesDetailPage start weeklyHours =', weeklyHoursLoading, weeklyHoursError, weeklyHours);
-
     // "spaceUuid" matching the param passed in pathConfig.js and config/routes.js
     const { spaceUuid } = useParams();
     const location = useLocation();

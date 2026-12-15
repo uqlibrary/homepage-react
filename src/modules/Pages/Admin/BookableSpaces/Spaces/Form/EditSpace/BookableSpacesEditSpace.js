@@ -109,29 +109,6 @@ export const BookableSpacesEditSpace = ({
     spaceNoteAdding,
     spaceNoteAddError,
 }) => {
-    console.log(
-        'Edit bookableSpaceGet:',
-        bookableSpaceGetting,
-        bookableSpaceGetError,
-        bookableSpaceGetResult?.data?.space_name,
-        bookableSpaceGetResult,
-    );
-    console.log('Edit campusList:', campusListLoading, campusListError, campusList);
-    console.log('Edit weeklyHours:', weeklyHoursLoading, weeklyHoursError, weeklyHours, weeklyHours?.locations);
-    console.log(
-        'Edit archibusTree:',
-        bookableSpacesArchibusTreeLoading,
-        bookableSpacesArchibusTreeError,
-        bookableSpacesArchibusTree,
-    );
-    console.log('Edit facilityTypeList:', facilityTypeListLoading, facilityTypeListError, facilityTypeList);
-    console.log(
-        'Edit bookableSpacesRoomList:',
-        bookableSpacesRoomListLoading,
-        bookableSpacesRoomListError,
-        bookableSpacesRoomList,
-    );
-
     const { account } = useAccountContext();
 
     // "spaceUuid" matching the param passed in pathConfig.js and config/routes.js
@@ -140,7 +117,6 @@ export const BookableSpacesEditSpace = ({
     const [cookies, setCookie] = useCookies();
     const [formValues, setFormValues2] = useState([]);
     const setFormValues = newValues => {
-        console.log('BookableSpacesEditSpace setFormValues', newValues);
         setFormValues2(newValues);
     };
 
@@ -208,7 +184,6 @@ export const BookableSpacesEditSpace = ({
 
     const updateSpace = valuesToSend => {
         persistCypressSavedData({ cookies, host: window.location.host, setCookie, valuesToSend });
-        console.log('updateSpace valuesToSend=', valuesToSend);
 
         !!valuesToSend?.uploadedFile
             ? actions.updateBookableSpaceWithNewImage(valuesToSend)
@@ -277,10 +252,6 @@ export const BookableSpacesEditSpace = ({
             bookableSpacesRoomListError === false &&
             (!bookableSpacesRoomList?.data?.locations || bookableSpacesRoomList?.data?.locations?.length === 0))
     ) {
-        console.log('No Libraries currentCampusList=', currentCampusList);
-        console.log('No Libraries bookableSpacesRoomListLoading=', bookableSpacesRoomListLoading);
-        console.log('No Libraries bookableSpacesRoomListError=', bookableSpacesRoomListError);
-        console.log('No Libraries bookableSpacesRoomList=', bookableSpacesRoomList);
         return (
             <SpacesAdminPage systemTitle="Spaces" pageTitle={pageTitle} currentPageSlug={currentPageSlug}>
                 <Grid container spacing={3}>
@@ -297,7 +268,6 @@ export const BookableSpacesEditSpace = ({
             </SpacesAdminPage>
         );
     } else {
-        console.log('BookableSpacesEditSpace formValues=', formValues);
         return (
             <EditSpaceForm
                 key={spaceUuid}
