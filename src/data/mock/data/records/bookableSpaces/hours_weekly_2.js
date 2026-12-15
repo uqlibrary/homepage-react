@@ -115,7 +115,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 4986,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -193,7 +193,7 @@ export default {
                         "open": "12:00:00",
                         "close": "17:00:00"
                     }
-                },
+                }],
             },
             {
                 "lid": 10490,
@@ -206,7 +206,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 4986,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -284,7 +284,7 @@ export default {
                         "open": "12:00:00",
                         "close": "17:00:00"
                     },
-                }
+                }]
             }]
         },
         {
@@ -307,7 +307,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3824,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -357,7 +357,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             }]
         },
         {
@@ -380,7 +380,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3842,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -430,7 +430,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             },
             {
                 "lid": 3843,
@@ -443,7 +443,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3842,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -521,7 +521,7 @@ export default {
                         "open": "12:00:00",
                         "close": "17:00:00"
                     }
-                }
+                }]
             }]
         },
         {
@@ -544,7 +544,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3825,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -594,7 +594,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             },
             {
                 "lid": 9419,
@@ -607,7 +607,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3825,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -657,7 +657,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             },
             {
                 "lid": 3826,
@@ -670,7 +670,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3825,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -738,7 +738,7 @@ export default {
                         "currently_open": false,
                         "rendered": "12–5pm Virtual Service"
                     }
-                }
+                }]
             }]
         },
         {
@@ -761,7 +761,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3830,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -811,7 +811,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             }]
         },
         {
@@ -834,7 +834,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3967,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -900,7 +900,7 @@ export default {
                         "currently_open": false,
                         "rendered": "Closed"
                     }
-                }
+                }]
             },
             {
                 "lid": 3969,
@@ -913,7 +913,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3967,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -979,7 +979,7 @@ export default {
                         "currently_open": false,
                         "rendered": "Closed"
                     }
-                }
+                }]
             }]
         },
         {
@@ -1002,7 +1002,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3833,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -1052,7 +1052,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             },
                 {
                     "lid": 3834,
@@ -1065,7 +1065,7 @@ export default {
                     "long": "",
                     "color": "#000000",
                     "parent_lid": 3833,
-                    "dates": {
+                    "dates": [{
                         "2025-08-25": {
                             "status": "open",
                             "hours": [{
@@ -1131,7 +1131,7 @@ export default {
                             "currently_open": false,
                             "rendered": "Closed"
                         }
-                    }
+                    }]
                 }
             ]
         },
@@ -1155,7 +1155,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3832,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "text",
                         "text": "By appointment",
@@ -1195,7 +1195,7 @@ export default {
                         "currently_open": false,
                         "rendered": "Closed"
                     }
-                }
+                }]
             }]
         },
         {
@@ -1218,7 +1218,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3838,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -1284,7 +1284,7 @@ export default {
                         "currently_open": false,
                         "rendered": "Closed"
                     }
-                }
+                }]
             },
             {
                 "lid": 10727,
@@ -1297,7 +1297,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3838,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -1363,7 +1363,7 @@ export default {
                         "currently_open": false,
                         "rendered": "Closed"
                     }
-                }
+                }]
             },
             {
                 "lid": 3840,
@@ -1376,7 +1376,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3838,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -1426,7 +1426,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             }]
         },
         {
@@ -1449,7 +1449,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3841,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "24hours",
                         "currently_open": true,
@@ -1499,7 +1499,7 @@ export default {
                         "open": "00:00:00",
                         "close": "24:00:00"
                     }
-                }
+                }]
             }, {
                 "lid": 3834,
                 "name": "AskUs desk",
@@ -1511,7 +1511,7 @@ export default {
                 "long": "",
                 "color": "#000000",
                 "parent_lid": 3841,
-                "dates": {
+                "dates": [{
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
@@ -1577,7 +1577,7 @@ export default {
                         "currently_open": false,
                         "rendered": "Closed"
                     }
-                }
+                }]
             }]
         }
     ]
