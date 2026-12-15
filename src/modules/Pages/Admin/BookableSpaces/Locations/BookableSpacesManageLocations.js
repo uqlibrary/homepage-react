@@ -204,9 +204,6 @@ export const BookableSpacesManageLocations = ({
     weeklyHoursLoading,
     weeklyHoursError,
 }) => {
-    console.log('campusList', campusListLoading, campusListError, campusList);
-    console.log('weeklyHours', weeklyHoursLoading, weeklyHoursError, weeklyHours);
-
     const [cookies, setCookie] = useCookies();
 
     const [isConfirmationBoxOpen, showConfirmation, hideConfirmation] = useConfirmationState();
@@ -361,13 +358,11 @@ export const BookableSpacesManageLocations = ({
 
         const formData = new FormData(form);
         const data = !!formData && Object.fromEntries(formData);
-        console.log('saveChangeToCampus data=', data);
         const locationType = data?.locationType;
         const locationId = data[`${locationType}Id`];
 
         // validate form
         const failureMessage = (!data?.campus_name || !data?.campus_number) && 'Please enter campus name and number';
-        console.log(failureMessage);
         if (!!failureMessage) {
             displayUserWarningMessage(failureMessage, true);
             return;
@@ -911,21 +906,17 @@ export const BookableSpacesManageLocations = ({
     };
 
     const saveNewCampus = e => {
-        console.log('saveNewCampus');
         const form = e?.target?.closest('form');
 
         const formData = new FormData(form);
         const data = !!formData && Object.fromEntries(formData);
-        console.log('saveNewCampus data=', data);
 
         // validate form
         if (!data?.campus_name || !data?.campus_number) {
-            console.log('saveNewCampus err');
             displayUserWarningMessage('Please enter campus name and number', true);
 
             return false;
         }
-        console.log('saveNewCampus ok');
 
         closeDialog(e);
         showSavingProgress(true);
@@ -937,7 +928,6 @@ export const BookableSpacesManageLocations = ({
             campus_latitude: data?.campus_latitude,
             campus_longitude: data?.campus_longitude,
         };
-        console.log('saveNewCampus valuesToSend', valuesToSend);
 
         const cypressTestCookie = cookies.hasOwnProperty('CYPRESS_TEST_DATA') ? cookies.CYPRESS_TEST_DATA : null;
         /* istanbul ignore next */
@@ -996,12 +986,10 @@ export const BookableSpacesManageLocations = ({
     }
 
     function deleteCampus(e, campusDetails) {
-        console.log('deleteCampus', campusDetails);
         const locationType = 'campus';
         const locationId = campusDetails?.campus_id;
         const successMessage = `${campusDetails?.campus_name} campus deleted`;
         const failureMessage = `catch: deleting campus ${locationId} failed:`;
-        console.log('deleteCampus', locationType, locationId);
         deleteGenericLocation(locationType, locationId, successMessage, failureMessage);
     }
 

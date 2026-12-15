@@ -727,10 +727,6 @@ export const DLOView = ({
         );
     }
 
-    console.log('account is from reducer', account);
-
-    console.log('XXXdlorItem is from reducer', dlorItem);
-
     return (
         <StandardPage>
             <>
