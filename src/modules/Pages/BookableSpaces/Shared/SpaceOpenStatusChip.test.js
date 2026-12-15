@@ -16,7 +16,7 @@ describe('SpaceOpenStatusChip', () => {
                 departments: [
                     {
                         lid: 77,
-                        weeks: [
+                        dates: [
                             {
                                 [dayName]: {
                                     date: formatDate(date),
