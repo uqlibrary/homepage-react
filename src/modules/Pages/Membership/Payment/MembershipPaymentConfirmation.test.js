@@ -11,7 +11,7 @@ const { paymentConfirmation } = locale;
 
 // What the gateway sends back on its return leg.
 const GATEWAY_RETURN =
-    '?UQ_LIB_ID=abc-123&ReceiptNo=R123456&MembershipCode=COM&Success=Y&AmountPaid=25.00&TranType=W01LIB05';
+    '?UQ_LIB_ID=abc-123&ReceiptNo=R123456&MembershipCode=COM&Success=1&AmountPaid=25.00&TranType=W01LIB05';
 
 const setup = (props = {}, search = GATEWAY_RETURN) => {
     const actions = {
@@ -42,7 +42,7 @@ describe('MembershipPaymentConfirmation', () => {
                     id: 'abc-123',
                     payment_receipt: 'R123456',
                     payment_code: 'COM',
-                    payment_response: 'Y',
+                    payment_response: '1',
                     payment_amount: '25.00',
                 }),
             );
@@ -72,6 +72,18 @@ describe('MembershipPaymentConfirmation', () => {
             await waitFor(() => expect(actions.saveMembershipPayment).toHaveBeenCalledTimes(1));
             expect(actions.saveMembershipPayment).toHaveBeenCalledWith(
                 expect.objectContaining({ id: 'abc-123', payment_receipt: 'R123456' }),
+            );
+        });
+
+        it('records an Alumni Friends payment against the AF1 code the gateway returned', async () => {
+            const { actions } = setup(
+                {},
+                '?UQ_LIB_ID=abc-123&ReceiptNo=R123457&MembershipCode=AF1&Success=1&AmountPaid=15.00',
+            );
+
+            await waitFor(() => expect(actions.saveMembershipPayment).toHaveBeenCalledTimes(1));
+            expect(actions.saveMembershipPayment).toHaveBeenCalledWith(
+                expect.objectContaining({ payment_code: 'AF1', payment_amount: '15.00' }),
             );
         });
 

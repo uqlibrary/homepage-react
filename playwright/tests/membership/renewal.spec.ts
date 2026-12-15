@@ -29,8 +29,40 @@ test.describe('Membership renewal', () => {
         await assertAccessibility(page, '[data-testid="membership-form"]');
 
         await page.getByTestId('membership-form-submit').click();
-        // A community renewal pays, so it is carried on to the gateway return leg.
-        await expect(page).toHaveURL(/\/membership\/paymentconfirmation/);
+        // A community renewal pays, so it is carried on to the gateway return leg with the member's reference and
+        // the community payment code.
+        await expect(page).toHaveURL(
+            /\/membership\/paymentconfirmation\?UQ_LIB_ID=00000000-0000-0000-0000-000000000009&.*MembershipCode=COM/,
+        );
+    });
+
+    // The renewal is saved as unconfirmed with its payment code, so coming Back from the gateway without paying
+    // reads it back with its payment link. The page offers Pay now rather than sending the member straight back
+    // to the gateway.
+    test('a renewing member who comes Back from the gateway before paying is offered Pay now', async ({ page }) => {
+        await page.goto(RENEWAL_LINK);
+        await expect(page.getByTestId('membership-form')).toBeVisible();
+
+        // Stand in for UQ Payments, so the member reaches the gateway without the mock recording a payment.
+        const gateway = '**/membership/paymentconfirmation**';
+        await page.route(gateway, route =>
+            route.fulfill({ contentType: 'text/html', body: '<title>UQ Payments</title><h1>UQ Payments</h1>' }),
+        );
+        await page.getByTestId('membership-form-submit').click();
+        await expect(page.getByRole('heading', { name: 'UQ Payments' })).toBeVisible();
+        await page.unroute(gateway);
+
+        await page.goBack();
+
+        await expect(page).toHaveURL(/\/membership\/received\/00000000-0000-0000-0000-000000000009/);
+        await expect(page.getByTestId('membership-received-pay')).toBeEnabled();
+        await expect(page.getByTestId('membership-received-load-error')).toHaveCount(0);
+
+        await page.getByTestId('membership-received-pay').click();
+        await expect(page).toHaveURL(
+            /\/membership\/paymentconfirmation\?UQ_LIB_ID=00000000-0000-0000-0000-000000000009&.*MembershipCode=COM/,
+        );
+        await expect(page.getByTestId('membership-payment-thankyou')).toBeVisible();
     });
 
     test('the renewal acknowledgement page confirms and offers a way back', async ({ page }) => {

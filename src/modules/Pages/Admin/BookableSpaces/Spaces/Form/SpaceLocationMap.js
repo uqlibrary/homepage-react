@@ -191,7 +191,6 @@ const SpaceLocationMap = ({
         mazeMapInstanceRef.current.on('click', e => {
             const { lng: newLng, lat: newLat } = e.lngLat;
             const zLevel = mazeMapInstanceRef.current.zLevel;
-            console.log('SpaceLocationMap click — lat:', newLat, 'lng:', newLng, 'zLevel:', zLevel);
             draggableMarkerRef.current.setLngLat([newLng, newLat]);
             setFormValues(prev => ({
                 ...prev,
@@ -205,7 +204,6 @@ const SpaceLocationMap = ({
         mazeMapInstanceRef.current.on('zlevel', e => {
             /* istanbul ignore next */
             const zLevel = e.zLevel ?? mazeMapInstanceRef.current.zLevel;
-            console.log('SpaceLocationMap floor changed — zLevel:', zLevel);
             setFormValues(prev => ({ ...prev, space_zlevel: zLevel }));
         });
 

@@ -235,6 +235,7 @@ export const MembershipSettings = ({
                                 size="small"
                                 onClick={() => actions.loadMembershipTypes()}
                                 data-testid="membership-settings-retry"
+                                sx={{ whiteSpace: 'nowrap' }}
                             >
                                 {strings.retry}
                             </Button>

@@ -2,7 +2,7 @@ import * as actions from './actionTypes';
 import * as repositories from 'repositories';
 import { loadWeeklyHours } from './hoursWeeklyActions';
 
-jest.mock('@sentry/browser');
+jest.mock('@sentry/react');
 
 describe('Weekly hours tests', () => {
     const MockDate = require('mockdate');

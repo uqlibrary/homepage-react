@@ -4,14 +4,13 @@ import {
     clearADlor,
     createDlor,
     loadADLOR,
+    loadADLORForEdit,
     loadCurrentDLORs,
     loadDlorSubscriptionConfirmation,
     loadDlorUnsubscribe,
     loadFileTypeList,
     loadOwningTeams,
 } from './dlorActions';
-
-jest.mock('@sentry/browser');
 
 const dlorCreationRequest = {
     contents: 'tba',
@@ -94,6 +93,19 @@ describe('Digital Learning Hub actions', () => {
             expect(mockActionsStore.getActions()).toHaveDispatchedActions(expectedActions);
         });
 
+        it('loads an object from the edit endpoint', async () => {
+            const dlorId = 'e895b270-d62b-11e7-954e-57c2cc19d151';
+            mockApi.onGet(repositories.routes.DLOR_EDIT_GET_BY_ID_API({ id: dlorId }).apiUrl).reply(200, {
+                object_id: dlorId,
+                object_title: 'Test digital learning object',
+            });
+
+            const expectedActions = [actions.DLOR_DETAIL_LOADING, actions.DLOR_DETAIL_LOADED];
+
+            await mockActionsStore.dispatch(loadADLORForEdit(dlorId));
+            expect(mockActionsStore.getActions()).toHaveDispatchedActions(expectedActions);
+        });
+
         it('dispatches expected actions when a dlor get fails', async () => {
             mockApi
                 .onGet(
@@ -135,6 +147,12 @@ describe('Digital Learning Hub actions', () => {
             await mockActionsStore.dispatch(createDlor(dlorCreationRequest));
             expect(mockActionsStore.getActions()).toHaveDispatchedActions(expectedActions);
         });
+    });
+
+    it('returns the created DLO response from the create action', async () => {
+        mockApi.onAny(repositories.routes.DLOR_CREATE_API().apiUrl).reply(200, dlorCreationResponse);
+
+        await expect(mockActionsStore.dispatch(createDlor(dlorCreationRequest))).resolves.toEqual(dlorCreationResponse);
     });
 
     describe('Dlor team list Actions', () => {

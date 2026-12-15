@@ -13,7 +13,7 @@ import {
     stripSeconds,
 } from './alertsActions';
 
-jest.mock('@sentry/browser');
+jest.mock('@sentry/react');
 
 const newAlertRecord = {
     start: '2022-10-12 09:58:02',

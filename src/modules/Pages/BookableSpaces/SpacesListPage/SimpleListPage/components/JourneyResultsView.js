@@ -14,6 +14,10 @@ import SpacesOutageNotice from 'modules/Pages/BookableSpaces/Shared/SpacesOutage
 import SpacesPagination from 'modules/Pages/BookableSpaces/Shared/SpacesPagination';
 import { serialiseJourneyUrl } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
 import SpaceOpenStatusChip from 'modules/Pages/BookableSpaces/Shared/SpaceOpenStatusChip';
+import {
+    getSpacesClickContext,
+    trackSpacesFilterGroupToggle,
+} from 'modules/Pages/BookableSpaces/Shared/spacesAnalytics';
 
 import { getVisibleSpaceOutage } from 'modules/Pages/Admin/BookableSpaces/Spaces/Form/spaceOutageHelpers';
 
@@ -80,6 +84,9 @@ export const JourneyResultsView = ({
     actions,
     intentSpaceLocations,
     totalSpaceCount,
+    onSpaceDetailsClick,
+    onPaginationClick,
+    onBookingClick,
     onResetAllFilters,
     goToLegacyBrowse,
     selectedFacilityTypes,
@@ -95,16 +102,19 @@ export const JourneyResultsView = ({
     campusList,
     selectedCampus,
     handleCampusSelection,
+    onCampusFilterSelection,
     activeFilterCount,
     librariesForCampus,
     selectedLibrary,
     handleLibrarySelection,
+    onLibraryFilterSelection,
     isDesktopResultsLayout,
     setShowAdvancedFilters,
     weeklyHours,
     weeklyHoursLoading,
     weeklyHoursError,
     spacesFavouritesList,
+    onFavouriteToggleClick,
     showFavouriteSpacesOnly,
     setShowFavouriteSpacesOnly,
     isLoggedIn,
@@ -134,6 +144,42 @@ export const JourneyResultsView = ({
     React.useEffect(() => {
         setPage(prevPage => clampJourneyPage(prevPage, totalPages));
     }, [totalPages]);
+
+    const handleFilterToggle = React.useCallback(() => {
+        const isExpanded = handleJourneySidebarToggle();
+        const clickLabel = isExpanded ? 'Show filters' : 'Hide filters';
+        trackSpacesFilterGroupToggle({
+            isExpanded,
+            filterName: clickLabel,
+            clickClass: isExpanded ? 'spaces-filter-show-button' : 'spaces-filter-hide-button',
+            clickContext: getSpacesClickContext({
+                selectedCampus,
+                campusList,
+                selectedLibrary,
+                librariesForCampus,
+                facilityTypeList,
+                filteredFacilityTypeList,
+                selectedFacilityTypes,
+                capacityFilterValue,
+                minimumSpaceCapacity,
+                maximumSpaceCapacity,
+                showFavouriteSpacesOnly,
+            }),
+        });
+        setFiltersOpen(isExpanded);
+    }, [
+        campusList,
+        capacityFilterValue,
+        facilityTypeList,
+        filteredFacilityTypeList,
+        librariesForCampus,
+        maximumSpaceCapacity,
+        minimumSpaceCapacity,
+        selectedCampus,
+        selectedFacilityTypes,
+        selectedLibrary,
+        showFavouriteSpacesOnly,
+    ]);
 
     React.useEffect(() => {
         const scrollContainer = document.getElementById('content-container');
@@ -184,8 +230,9 @@ export const JourneyResultsView = ({
         >
             <StyledFilterShowHideButton
                 ref={filterToggleRef}
-                onClick={() => setFiltersOpen(handleJourneySidebarToggle())}
+                onClick={handleFilterToggle}
                 data-testid="spaces-filter-show-hide-button"
+                data-analytics-id={filtersOpen ? 'spaces-filter-hide-button' : 'spaces-filter-show-button'}
                 title={filtersOpen ? 'Hide filters' : 'Show filters'}
                 aria-label={filtersOpen ? 'Hide filters' : 'Show filters'}
                 aria-expanded={filtersOpen}
@@ -216,6 +263,7 @@ export const JourneyResultsView = ({
                                         selectedCampusValue={selectedCampus}
                                         campusList={campusList}
                                         handleCampusSelection={handleCampusSelection}
+                                        onSelection={onCampusFilterSelection}
                                         campusLabel="Campus:"
                                         testId="mobile-campus"
                                     />
@@ -225,6 +273,7 @@ export const JourneyResultsView = ({
                                         selectedLibrary={selectedLibrary}
                                         librariesForCampus={librariesForCampus}
                                         handleLibrarySelection={handleLibrarySelection}
+                                        onSelection={onLibraryFilterSelection}
                                         libraryLabel="Library:"
                                     />
                                 </StyledSelectorWrapperDiv>
@@ -235,7 +284,13 @@ export const JourneyResultsView = ({
                         Skip to filters
                     </StyledSkipLinkAnchor>
                     <StyledButtonWrapperStack direction="row" spacing={1}>
-                        <StyledSecondaryButton onClick={goToLegacyBrowse}>View on map</StyledSecondaryButton>
+                        <StyledSecondaryButton
+                            onClick={goToLegacyBrowse}
+                            data-testid="spaces-view-map"
+                            data-analytics-id="spaces-view-map"
+                        >
+                            View on map
+                        </StyledSecondaryButton>
                     </StyledButtonWrapperStack>
                     {spaces.length > 0 && (
                         <Stack spacing={4} sx={{ mt: 1.5 }}>
@@ -253,6 +308,7 @@ export const JourneyResultsView = ({
                                             className="cardBody"
                                             href={detailUrl}
                                             data-testid={`spaces-result-list-item-${space?.space_id}`}
+                                            onClick={event => onSpaceDetailsClick?.(event, space)}
                                         >
                                             <Box sx={{ position: 'relative' }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -323,13 +379,19 @@ export const JourneyResultsView = ({
                                                 isFavourite={spacesFavouritesList?.some(
                                                     fav => fav.space_id === space?.space_id,
                                                 )}
+                                                onFavouriteToggleClick={onFavouriteToggleClick}
                                                 // onFavouriteToggle={() => onFavouriteToggle?.(space)}
                                                 iconPosition="topLeft"
                                             />
                                         )}
                                         {!!space?.space_external_book_url && (
                                             <Box className="bookingLink">
-                                                <BookingLink bookableSpace={space} hideNoBookingRequired />
+                                                <BookingLink
+                                                    bookableSpace={space}
+                                                    hideNoBookingRequired
+                                                    analyticsId={`space-${space?.space_id}-results-booking-link`}
+                                                    onBookingClick={onBookingClick}
+                                                />
                                             </Box>
                                         )}
                                     </StyledListItemStack>
@@ -342,6 +404,7 @@ export const JourneyResultsView = ({
                             page={page}
                             count={totalPages}
                             onPageChange={setPage}
+                            onTrackClick={onPaginationClick}
                             totalItems={spaces.length}
                             itemsPerPage={itemsPerPage}
                         />
@@ -384,10 +447,12 @@ export const JourneyResultsView = ({
                         campusList={campusList}
                         selectedCampus={selectedCampus}
                         handleCampusSelection={handleCampusSelection}
+                        onCampusFilterSelection={onCampusFilterSelection}
                         activeFilterCount={activeFilterCount}
                         librariesForCampus={librariesForCampus}
                         selectedLibrary={selectedLibrary}
                         handleLibrarySelection={handleLibrarySelection}
+                        onLibraryFilterSelection={onLibraryFilterSelection}
                         onApplyAllFilters={
                             /* istanbul ignore next */ () =>
                                 /* istanbul ignore next */
@@ -414,6 +479,9 @@ JourneyResultsView.propTypes = {
     actions: PropTypes.any,
     intentSpaceLocations: PropTypes.array,
     totalSpaceCount: PropTypes.number,
+    onSpaceDetailsClick: PropTypes.func,
+    onPaginationClick: PropTypes.func,
+    onBookingClick: PropTypes.func,
     onResetAllFilters: PropTypes.func,
     goToLegacyBrowse: PropTypes.func,
     selectedFacilityTypes: PropTypes.array,
@@ -429,10 +497,12 @@ JourneyResultsView.propTypes = {
     campusList: PropTypes.array,
     selectedCampus: PropTypes.number,
     handleCampusSelection: PropTypes.func,
+    onCampusFilterSelection: PropTypes.func,
     activeFilterCount: PropTypes.number,
     librariesForCampus: PropTypes.array,
     selectedLibrary: PropTypes.number,
     handleLibrarySelection: PropTypes.func,
+    onLibraryFilterSelection: PropTypes.func,
     shouldShowAdvancedFilters: PropTypes.bool,
     isDesktopResultsLayout: PropTypes.bool,
     setShowAdvancedFilters: PropTypes.func,
@@ -440,6 +510,7 @@ JourneyResultsView.propTypes = {
     weeklyHoursLoading: PropTypes.bool,
     weeklyHoursError: PropTypes.any,
     spacesFavouritesList: PropTypes.any,
+    onFavouriteToggleClick: PropTypes.func,
     showFavouriteSpacesOnly: PropTypes.bool,
     setShowFavouriteSpacesOnly: PropTypes.func,
     isLoggedIn: PropTypes.bool,

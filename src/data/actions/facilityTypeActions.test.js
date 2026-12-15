@@ -2,7 +2,7 @@ import * as actions from './actionTypes';
 import * as repositories from 'repositories';
 import { loadAllFacilityTypes } from './facilityTypeActions';
 
-jest.mock('@sentry/browser');
+jest.mock('@sentry/react');
 
 describe('Facility type action creators', () => {
     const MockDate = require('mockdate');

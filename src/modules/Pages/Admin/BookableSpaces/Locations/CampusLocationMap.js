@@ -133,7 +133,6 @@ const CampusLocationMap = props => {
             mazeMapInstanceRef.current.on('click', e => {
                 const { lng, lat } = e.lngLat;
                 const zLevel = mazeMapInstanceRef.current.zLevel;
-                console.log('CampusLocationMap click — lat:', lat, 'lng:', lng, 'zLevel:', zLevel);
                 markerRef.current.setLngLat([lng, lat]);
                 const campusLatitudeField = document.getElementById('campus_latitude');
                 /* istanbul ignore else */ if (campusLatitudeField) campusLatitudeField.value = lat;

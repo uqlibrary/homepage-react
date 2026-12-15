@@ -33,6 +33,14 @@ import {
     writeJourneyViewState,
 } from 'modules/Pages/BookableSpaces/Shared/spacesHelpers';
 
+const Monday = '2017-01-02';
+const Tuesday = '2017-01-03';
+const Wednesday = '2017-01-04';
+const Thursday = '2017-01-05';
+const Friday = '2017-01-06';
+const Saturday = '2017-01-07';
+const NextSunday = '2017-01-08';
+
 describe('spaces helpers', () => {
     it('creates ordinal numbers correctly', () => {
         expect(getOrdinalSuffixFor(0)).toEqual('th');
@@ -342,7 +350,7 @@ describe('spaces helpers', () => {
                     departments: [
                         {
                             lid: 77,
-                            weeks: [
+                            dates: [
                                 {
                                     [dayName]: {
                                         date: formatDate(today),
@@ -466,7 +474,7 @@ describe('spaces helpers', () => {
                 locations: [
                     {
                         lid,
-                        departments: [{ lid, weeks: [{ [dayName]: payload }] }],
+                        departments: [{ lid, dates: [{ [dayName]: payload }] }],
                     },
                 ],
             };
@@ -677,12 +685,12 @@ describe('spaces helpers', () => {
                     departments: [
                         {
                             lid: 88,
-                            weeks: [
+                            dates: [
                                 {
-                                    Monday: { date: formatDate(today), open: '09:00:00', close: '17:00:00' },
-                                    Tuesday: { date: formatDate(tomorrow), open: '10:00:00', close: '18:00:00' },
-                                    Wednesday: { date: formatDate(nextWeek), open: '08:00:00', close: '16:00:00' },
-                                    Thursday: { date: formatDate(twoWeeksAway), open: '09:00:00', close: '17:00:00' },
+                                    [Monday]: { date: formatDate(today), open: '09:00:00', close: '17:00:00' },
+                                    [Tuesday]: { date: formatDate(tomorrow), open: '10:00:00', close: '18:00:00' },
+                                    [Wednesday]: { date: formatDate(nextWeek), open: '08:00:00', close: '16:00:00' },
+                                    [Thursday]: { date: formatDate(twoWeeksAway), open: '09:00:00', close: '17:00:00' },
                                 },
                             ],
                         },
@@ -757,58 +765,6 @@ describe('spaces helpers', () => {
         expect(noMatch).toEqual([]);
     });
 
-    it('exercises convertWeeksToDays with non-array weeks property', () => {
-        // Branch: department.weeks exists but is not an array
-        const pad = value => String(value).padStart(2, '0');
-        const formatDate = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-        const today = new Date();
-
-        const departmentWithNonArrayWeeks = {
-            lid: 77,
-            weeks: 'not-an-array', // Invalid type
-            days: [{ date: formatDate(today), times: { status: 'open' } }],
-        };
-
-        const result = spaceOpeningHours(
-            { space_opening_hours_id: 77 },
-            { locations: [{ departments: [departmentWithNonArrayWeeks] }] },
-        );
-
-        // Should still process the days array and return result
-        expect(result).toBeDefined();
-    });
-
-    it('exercises date filtering with multi-week structured data', () => {
-        // Test with properly structured weeks data to ensure filterNext7Days branch is exercised
-        const pad = value => String(value).padStart(2, '0');
-        const formatDate = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const tomorrow = new Date(today);
-        tomorrow.setDate(today.getDate() + 1);
-
-        // Structured with weeks property
-        const departmentWithWeeks = {
-            lid: 77,
-            weeks: [
-                {
-                    Monday: { date: formatDate(today), open: '09:00', close: '17:00', times: { status: 'open' } },
-                    Tuesday: { date: formatDate(tomorrow), open: '10:00', close: '18:00', times: { status: 'open' } },
-                },
-            ],
-        };
-
-        const result = spaceOpeningHours(
-            { space_opening_hours_id: 77 },
-            { locations: [{ departments: [departmentWithWeeks] }] },
-        );
-
-        // Should process the structured weeks data through convertWeeksToDays
-        expect(result).toBeDefined();
-        expect(Array.isArray(result)).toBe(true);
-    });
-
     it('exercises all conditional branches in getFriendlyLocationDescription', () => {
         // Test space_precise truthy path (should render)
         const withPrecise = getFriendlyLocationDescription(
@@ -859,15 +815,15 @@ describe('spaces helpers', () => {
         const day2 = new Date(today);
         day2.setDate(today.getDate() + 2);
 
-        // Deliberately unsorted - structured with weeks
+        // Deliberately unsorted - structured with dates
         const unsortedWeeks = {
             lid: 88,
-            weeks: [
+            dates: [
                 {
-                    Thursday: { date: formatDate(day3), times: { status: 'open' } },
-                    Monday: { date: formatDate(today), times: { status: 'open' } },
-                    Tuesday: { date: formatDate(day1), times: { status: 'open' } },
-                    Wednesday: { date: formatDate(day2), times: { status: 'closed' } },
+                    [Thursday]: { date: formatDate(day3), times: { status: 'open' } },
+                    [Monday]: { date: formatDate(today), times: { status: 'open' } },
+                    [Tuesday]: { date: formatDate(day1), times: { status: 'open' } },
+                    [Wednesday]: { date: formatDate(day2), times: { status: 'closed' } },
                 },
             ],
         };
@@ -887,15 +843,15 @@ describe('spaces helpers', () => {
         }
     });
 
-    it('exercises convertWeeksToDays with empty weeks array', () => {
-        // Test with empty weeks array - should not iterate
+    it('exercises convertWeeksToDays with empty dates array', () => {
+        // Test with empty dates array - should not iterate
         const pad = value => String(value).padStart(2, '0');
         const formatDate = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
         const today = new Date();
 
         const emptyWeeks = {
             lid: 55,
-            weeks: [], // Empty array
+            dates: [], // Empty array
             days: [{ date: formatDate(today), times: { status: 'open' } }],
         };
 
@@ -908,8 +864,8 @@ describe('spaces helpers', () => {
         expect(Array.isArray(result)).toBe(true);
     });
 
-    it('exercises convertWeeksToDays with multiple weeks containing various days', () => {
-        // Test with multiple weeks, each with different day keys
+    it('exercises convertWeeksToDays with multiple dates containing various days', () => {
+        // Test with multiple dates, each with different day keys
         const pad = value => String(value).padStart(2, '0');
         const formatDate = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
@@ -920,14 +876,14 @@ describe('spaces helpers', () => {
 
         const multiWeekDept = {
             lid: 66,
-            weeks: [
+            dates: [
                 {
-                    Monday: { date: formatDate(today), times: { status: 'open' } },
-                    Wednesday: { date: formatDate(future), times: { status: 'closed' } },
+                    [Monday]: { date: formatDate(today), times: { status: 'open' } },
+                    [Wednesday]: { date: formatDate(future), times: { status: 'closed' } },
                 },
                 {
-                    Friday: { date: formatDate(today), times: { status: 'open' } },
-                    Sunday: { date: formatDate(future), times: { status: 'open' } },
+                    [Friday]: { date: formatDate(today), times: { status: 'open' } },
+                    [NextSunday]: { date: formatDate(future), times: { status: 'open' } },
                 },
             ],
         };
@@ -956,9 +912,9 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 999,
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: { date: formatDate(today), times: { status: 'open' } },
+                                        [Monday]: { date: formatDate(today), times: { status: 'open' } },
                                     },
                                 ],
                             },
@@ -1002,11 +958,11 @@ describe('spaces helpers', () => {
 
         const daysForMapping = {
             lid: 77,
-            weeks: [
+            dates: [
                 {
-                    Monday: { date: formatDate(today), times: { status: 'open' } },
-                    Tuesday: { date: formatDate(tomorrow), times: { status: 'open' } },
-                    Wednesday: { date: formatDate(dayAfterTomorrow), times: { status: 'open' } },
+                    [Monday]: { date: formatDate(today), times: { status: 'open' } },
+                    [Tuesday]: { date: formatDate(tomorrow), times: { status: 'open' } },
+                    [Wednesday]: { date: formatDate(dayAfterTomorrow), times: { status: 'open' } },
                 },
             ],
         };
@@ -1110,11 +1066,11 @@ describe('spaces helpers', () => {
 
         const sparseWeek = {
             lid: 44,
-            weeks: [
+            dates: [
                 {
                     // Only Monday and Friday, missing Tue-Thu, Sat-Sun
-                    Monday: { date: formatDate(today), times: { status: 'open' } },
-                    Friday: { date: formatDate(tomorrow), times: { status: 'open' } },
+                    [Monday]: { date: formatDate(today), times: { status: 'open' } },
+                    [Friday]: { date: formatDate(tomorrow), times: { status: 'open' } },
                 },
             ],
         };
@@ -1142,9 +1098,9 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 111, // Matches here
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: { date: formatDate(today), times: { status: 'open' } },
+                                        [Monday]: { date: formatDate(today), times: { status: 'open' } },
                                     },
                                 ],
                             },
@@ -1172,9 +1128,9 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 123,
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: { date: formatDate(today), times: { status: 'closed' } },
+                                        [Monday]: { date: formatDate(today), times: { status: 'closed' } },
                                     },
                                 ],
                             },
@@ -1194,9 +1150,9 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 124,
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: { date: formatDate(today), times: { status: '24hours' } },
+                                        [Monday]: { date: formatDate(today), times: { status: '24hours' } },
                                     },
                                 ],
                             },
@@ -1328,7 +1284,7 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 999,
-                                weeks: [{ Monday: { date: formatDate(today), times: { status: 'open' } } }],
+                                dates: [{ [Monday]: { date: formatDate(today), times: { status: 'open' } } }],
                             },
                         ],
                     },
@@ -1347,7 +1303,7 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 200, // Matches here!
-                                weeks: [{ Monday: { date: formatDate(today), times: { status: 'open' } } }],
+                                dates: [{ [Monday]: { date: formatDate(today), times: { status: 'open' } } }],
                             },
                         ],
                     },
@@ -1364,7 +1320,7 @@ describe('spaces helpers', () => {
                     {
                         lid: 999,
                         departments: [
-                            { lid: 888, weeks: [{ Monday: { date: formatDate(today), times: { status: 'open' } } }] },
+                            { lid: 888, dates: [{ [Monday]: { date: formatDate(today), times: { status: 'open' } } }] },
                         ],
                     },
                 ],
@@ -1380,11 +1336,14 @@ describe('spaces helpers', () => {
                     {
                         lid: 999,
                         departments: [
-                            { lid: 111, weeks: [{ Monday: { date: formatDate(today), times: { status: 'open' } } }] },
-                            { lid: 300, weeks: [{ Tuesday: { date: formatDate(today), times: { status: 'open' } } }] }, // Matches!
+                            { lid: 111, dates: [{ [Monday]: { date: formatDate(today), times: { status: 'open' } } }] },
+                            {
+                                lid: 300,
+                                dates: [{ [Tuesday]: { date: formatDate(today), times: { status: 'open' } } }],
+                            }, // Matches!
                             {
                                 lid: 222,
-                                weeks: [{ Wednesday: { date: formatDate(today), times: { status: 'open' } } }],
+                                dates: [{ [Wednesday]: { date: formatDate(today), times: { status: 'open' } } }],
                             },
                         ],
                     },
@@ -1402,7 +1361,7 @@ describe('spaces helpers', () => {
                     {
                         lid: 400,
                         departments: [
-                            { lid: 999, weeks: [{ Monday: { date: formatDate(today), times: { status: 'open' } } }] },
+                            { lid: 999, dates: [{ [Monday]: { date: formatDate(today), times: { status: 'open' } } }] },
                         ],
                     }, // Matches!
                     { lid: 222, departments: [] },
@@ -1427,15 +1386,15 @@ describe('spaces helpers', () => {
 
         const allDays = {
             lid: 77,
-            weeks: [
+            dates: [
                 {
-                    Monday: { date: dates[0], times: { status: 'open' } },
-                    Tuesday: { date: dates[1], times: { status: 'open' } },
-                    Wednesday: { date: dates[2], times: { status: 'closed' } },
-                    Thursday: { date: dates[3], times: { status: '24hours' } },
-                    Friday: { date: dates[4], times: { status: 'open' } },
-                    Saturday: { date: dates[5], times: { status: 'closed' } },
-                    Sunday: { date: dates[6], times: { status: 'open' } },
+                    [Monday]: { date: dates[0], times: { status: 'open' } },
+                    [Tuesday]: { date: dates[1], times: { status: 'open' } },
+                    [Wednesday]: { date: dates[2], times: { status: 'closed' } },
+                    [Thursday]: { date: dates[3], times: { status: '24hours' } },
+                    [Friday]: { date: dates[4], times: { status: 'open' } },
+                    [Saturday]: { date: dates[5], times: { status: 'closed' } },
+                    [NextSunday]: { date: dates[6], times: { status: 'open' } },
                 },
             ],
         };
@@ -1475,12 +1434,12 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 88,
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: { date: pastDate, times: { status: 'open' } },
-                                        Tuesday: { date: formatDate(today), times: { status: 'open' } },
-                                        Wednesday: { date: futureDate, times: { status: 'open' } },
-                                        Thursday: { date: day7Date, times: { status: 'open' } },
+                                        [Monday]: { date: pastDate, times: { status: 'open' } },
+                                        [Tuesday]: { date: formatDate(today), times: { status: 'open' } },
+                                        [Wednesday]: { date: futureDate, times: { status: 'open' } },
+                                        [Thursday]: { date: day7Date, times: { status: 'open' } },
                                     },
                                 ],
                             },
@@ -1501,14 +1460,14 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 89,
-                                weeks: [
+                                dates: [
                                     {
-                                        Friday: {
+                                        [Friday]: {
                                             date: formatDate(new Date(today.getTime() + 345600000)),
                                             times: { status: 'open' },
                                         },
-                                        Monday: { date: formatDate(today), times: { status: 'open' } },
-                                        Wednesday: {
+                                        [Monday]: { date: formatDate(today), times: { status: 'open' } },
+                                        [Wednesday]: {
                                             date: formatDate(new Date(today.getTime() + 172800000)),
                                             times: { status: 'open' },
                                         },
@@ -1722,9 +1681,9 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 1,
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: { date: formatDate(today), times: { status: 'open' } },
+                                        [Monday]: { date: formatDate(today), times: { status: 'open' } },
                                     },
                                 ],
                             },
@@ -1755,9 +1714,9 @@ describe('spaces helpers', () => {
                         departments: [
                             {
                                 lid: 2,
-                                weeks: [
+                                dates: [
                                     {
-                                        Monday: {
+                                        [Monday]: {
                                             date: formatDate(today),
                                             times: { status: 'unknown' },
                                             open: '06:00',

@@ -12,15 +12,6 @@ jest.mock('helpers/general', () => ({
     ),
 }));
 
-jest.mock('modules/Pages/BookableSpaces/SpacesListPage/MapListPage/components/OpenSpaceDetailsButton', () => ({
-    __esModule: true,
-    default: ({ spaceDetails }) => (
-        <button type="button" data-testid={`open-space-details-${spaceDetails?.space_id}`}>
-            Open details
-        </button>
-    ),
-}));
-
 jest.mock('modules/Pages/BookableSpaces/SpacesListPage/MapListPage/components/MapSpaceDetails', () => ({
     __esModule: true,
     default: ({ bookableSpace, onToggle, isExpanded }) => (
@@ -28,7 +19,7 @@ jest.mock('modules/Pages/BookableSpaces/SpacesListPage/MapListPage/components/Ma
             <button
                 type="button"
                 data-testid={`toggle-space-${bookableSpace?.space_id}`}
-                onClick={() => onToggle?.(bookableSpace, isExpanded)}
+                onClick={event => onToggle?.(event, bookableSpace, !isExpanded)}
             >
                 Toggle details
             </button>
@@ -43,6 +34,7 @@ jest.mock('modules/Pages/BookableSpaces/Shared/SpacesFavouriteIcon', () => ({
 
 const buildSpace = overrides => ({
     space_id: 101,
+    space_uuid: 'st-lucia-space-uuid',
     space_name: 'Room A',
     space_type_details: { space_type_name: 'Meeting room' },
     space_library_name: 'Central Library',
@@ -79,12 +71,16 @@ describe('SidebarSpacesList', () => {
 
     it('renders space counts, handles selection, and shows the expanded details action', () => {
         const onSpaceSelect = jest.fn();
+        const onSpaceExpandClick = jest.fn(event => {
+            expect(event.currentTarget).toHaveAttribute('data-analytics-id', 'space-101-name');
+        });
         const onSpaceToggle = jest.fn();
 
         rtlRender(
             <SidebarSpacesList
                 {...baseProps}
                 onSpaceSelect={onSpaceSelect}
+                onSpaceExpandClick={onSpaceExpandClick}
                 onSpaceToggle={onSpaceToggle}
                 expandedSpaceId={101}
                 suppliedClassName="custom-sidebar"
@@ -99,17 +95,39 @@ describe('SidebarSpacesList', () => {
 
         const title = screen.getByTestId('space-101-name');
         expect(title).toHaveStyle({ cursor: 'pointer' });
+        expect(title).toHaveAttribute('data-analytics-id', 'space-101-name');
         fireEvent.click(title);
         fireEvent.keyDown(title, { key: 'Enter' });
 
+        expect(onSpaceExpandClick).toHaveBeenCalledTimes(1);
+        expect(onSpaceExpandClick.mock.calls[0][1]).toBe(baseProps.filteredSpaceLocations[0]);
         expect(onSpaceSelect).toHaveBeenCalledTimes(2);
         expect(onSpaceSelect).toHaveBeenNthCalledWith(1, baseProps.filteredSpaceLocations[0]);
         expect(onSpaceSelect).toHaveBeenNthCalledWith(2, baseProps.filteredSpaceLocations[0]);
 
         fireEvent.click(screen.getByTestId('toggle-space-101'));
-        expect(onSpaceToggle).toHaveBeenCalledWith(baseProps.filteredSpaceLocations[0], true);
+        expect(onSpaceToggle).toHaveBeenCalledWith(
+            expect.anything(),
+            baseProps.filteredSpaceLocations[0],
+            false,
+        );
 
-        expect(screen.getByTestId('open-space-details-101')).toBeInTheDocument();
+        expect(screen.getByTestId('space-101-details')).toBeInTheDocument();
+    });
+
+    it('forwards detail-button clicks to the navigation analytics handler', () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const trackedClick = jest.fn(event => {
+            expect(event.currentTarget).toHaveAttribute('href', '/spaces/detail/st-lucia-space-uuid');
+        });
+
+        rtlRender(<SidebarSpacesList {...baseProps} onSpaceDetailsClick={trackedClick} expandedSpaceId={101} />);
+
+        fireEvent.click(screen.getByTestId('space-101-details'));
+
+        expect(trackedClick).toHaveBeenCalledTimes(1);
+        expect(trackedClick).toHaveBeenCalledWith(expect.anything(), baseProps.filteredSpaceLocations[0]);
+        consoleError.mockRestore();
     });
 
     it('uses default values when optional props are omitted', () => {

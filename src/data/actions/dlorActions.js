@@ -10,6 +10,7 @@ import {
     DLOR_FILE_TYPE_LIST_API,
     DLOR_GET_BY_ID_API,
     DLOR_AUTHENTICATED_GET_BY_ID_API,
+    DLOR_EDIT_GET_BY_ID_API,
     DLOR_GET_FILTER_LIST,
     DLOR_SUBSCRIPTION_CONFIRMATION_API,
     DLOR_TEAM_CREATE_API,
@@ -108,6 +109,26 @@ export function loadADLOR(dlorId, isauthenticated = false) {
     };
 }
 
+export function loadADLORForEdit(dlorId) {
+    return dispatch => {
+        dispatch({ type: actions.DLOR_DETAIL_LOADING });
+        return get(DLOR_EDIT_GET_BY_ID_API({ id: dlorId }))
+            .then(response => {
+                dispatch({
+                    type: actions.DLOR_DETAIL_LOADED,
+                    payload: response.data,
+                });
+            })
+            .catch(error => {
+                dispatch({
+                    type: actions.DLOR_DETAIL_FAILED,
+                    payload: error.message,
+                });
+                checkExpireSession(dispatch, error);
+            });
+    };
+}
+
 export function loadAllFilters() {
     return dispatch => {
         dispatch({ type: actions.DLOR_FILTER_LIST_LOADING });
@@ -147,6 +168,7 @@ export function createDlor(request, isDlorAdminUser = true) {
                 });
                 // refresh the list after change, only if the user is an admin
                 !!isDlorAdminUser && dispatch(loadAllDLORs());
+                return data;
             })
             .catch(error => {
                 dispatch({

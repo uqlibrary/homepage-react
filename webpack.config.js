@@ -22,14 +22,15 @@ const publicPath = '';
 
 module.exports = {
     mode: 'development',
+    experiments: {
+        css: true,
+    },
     context: resolve(__dirname),
     // Source maps off under e2e (PW_IS_RUNNING) to save dev-server memory and build time; istanbul maps
     // coverage to source via the instrumentation itself, so no webpack source map is needed under cc.
     devtool: process.env.PW_IS_RUNNING ? false : 'source-map',
     entry: {
         browserUpdate: join(__dirname, 'public', 'browser-update.js'),
-        webpackDevClient: `webpack-dev-server/client?http://${url}:${port}`,
-        webPackDevServer: 'webpack/hot/only-dev-server',
         index: join(__dirname, 'src', 'index.js'),
     },
     output: {
@@ -38,6 +39,24 @@ module.exports = {
         pathinfo: true,
         publicPath: `http://${url}:${port}/${publicPath}`,
         // assetModuleFilename: 'images/[hash][ext][query]' // TBD
+    },
+    // when navigating away before the js finishes loading (e.g. rapid navigation or Playwright tests).
+    // webpack-dev-middleware v8 reports these expected cancellations as
+    // ERR_STREAM_PREMATURE_CLOSE, so suppress this specific log to avoid noise.
+    infrastructureLogging: {
+        console: {
+            ...console,
+            error: (...args) => {
+                if (
+                    args[0] === '[webpack-dev-middleware] Stream error:' &&
+                    args[1]?.code === 'ERR_STREAM_PREMATURE_CLOSE'
+                ) {
+                    return;
+                }
+
+                console.error(...args);
+            },
+        },
     },
     devServer: {
         client: {
@@ -56,7 +75,7 @@ module.exports = {
         headers: { 'X-Custom-Header': 'yes' },
         historyApiFallback: true,
         host: url,
-        // hot: true,
+        hot: 'only',
         server: {
             type: 'http',
         },
@@ -89,41 +108,31 @@ module.exports = {
     module: {
         rules: [
             {
-                test: /\.js?$/,
+                test: /\.[jt]sx?$/,
                 include: [resolve(__dirname, 'src')],
                 exclude: [/node_modules/, /custom_modules/, '/src/mocks/'],
                 use: {
                     loader: 'babel-loader',
                     options: {
-                        presets: ['@babel/preset-env', '@babel/preset-react'],
-                        plugins: [
-                            '@babel/plugin-proposal-export-default-from',
-                            enableFastRefresh && 'react-refresh/babel',
-                            'babel-plugin-istanbul',
-                        ].filter(Boolean),
+                        plugins: [enableFastRefresh && 'react-refresh/babel', 'babel-plugin-istanbul'].filter(Boolean),
                         sourceMaps: true,
                         inputSourceMap: true,
                     },
                 },
             },
             {
-                test: /\.css/,
-                use: ['style-loader', 'css-loader'],
-            },
-            {
-                test: /\.scss|\.styl/,
+                test: /\.s[ac]ss$/i,
                 include: [resolve(__dirname, 'src')],
+                type: 'css/auto',
                 use: [
-                    'style-loader',
-                    'css-loader',
                     'postcss-loader',
                     {
                         loader: 'sass-loader',
                         options: {
                             sourceMap: true,
                             sassOptions: {
-                                includePaths: [resolve(__dirname, './src')],
-                                outputStyle: 'expanded',
+                                loadPaths: [resolve(__dirname, './src')],
+                                style: 'expanded',
                             },
                         },
                     },
@@ -160,7 +169,6 @@ module.exports = {
             clear: false,
         }),
         enableFastRefresh && new ReactRefreshWebpackPlugin(),
-        new webpack.HotModuleReplacementPlugin(),
         new webpack.NoEmitOnErrorsPlugin(),
         new webpack.DefinePlugin({
             __DEVELOPMENT__: true,
@@ -187,7 +195,7 @@ module.exports = {
     resolve: {
         descriptionFiles: ['package.json'],
         enforceExtension: false,
-        extensions: ['.jsx', '.js', '.json'],
+        extensions: ['.jsx', '.js', '.ts', '.tsx', '.json'],
         modules: ['src', 'node_modules', 'custom_modules'],
         alias: {
             '@material-ui/styles': resolve(__dirname, 'node_modules', '@material-ui/styles'),

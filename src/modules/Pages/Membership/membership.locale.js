@@ -37,13 +37,15 @@ export default {
         applying: 'Applying..',
         renew: 'Renew membership',
         renewing: 'Renewing..',
-        frozen:
+        // `when` is the formatted maintenance window (see formatOutageWindow in membershipOutage.js)
+        frozen: when =>
             'The membership backend database is being migrated to a new platform. Membership applications will be ' +
-            'unavailable from 12-2pm AEST Thursday 15th June 2017.',
-        paymentGatewayOutage:
-            'The membership payment system is currently unavailable due to a scheduled outage. Alumni and Community ' +
-            'membership applications and renewals will be unavailable from 7:00am-1:00pm AEST Monday 20th January ' +
-            '2025. We apologise for any inconvenience caused.',
+            `unavailable from ${when}.`,
+        // `when` is the formatted outage window (see formatOutageWindow in membershipOutage.js)
+        paymentGatewayOutage: when =>
+            'The membership payment system is currently unavailable due to a scheduled outage. Alumni Friends and ' +
+            `Community membership applications and renewals will be unavailable from ${when}. We apologise for any ` +
+            'inconvenience caused.',
         contactUs: {
             text: 'if you do not receive the confirmation email or require assistance.',
             label: 'Contact us',
@@ -90,36 +92,34 @@ export default {
     received: {
         title: 'UQ Library Membership',
         thankYou: 'Thank you for your membership application.',
-        notifiedByEmail: 'You will be notified by email when your application has been processed by Library staff.',
+        notifiedByEmail: 'You will be notified by email when your application has been processed.',
         loadFailed: {
             reassure: 'Your application has been received, and Library staff can see it.',
             explain:
-                'Your details are not shown again on this page once you have left or reloaded it, because a ' +
-                'membership application is only visible to Library staff.',
+                'Your application details cannot be shown on this page. This page only shows an application ' +
+                'until Library staff have processed it.',
             act:
                 'If your membership type requires payment, or you would like to check on your application, ' +
                 'please contact AskUs and quote your application reference.',
-            referenceLabel: 'Application reference',
-            askUs: {
-                label: 'askus@library.uq.edu.au',
-                email: 'askus@library.uq.edu.au',
-                subject: 'UQ Library Membership Application',
-            },
+        },
+        // Shown to a paying type when the API sends no payment link. The API leaves the link out once a payment
+        // has gone through, and the page can't tell that apart from a missing link, so the wording fits both.
+        noPaymentLink: {
+            paid:
+                'If you have already paid, you do not need to do anything more. You will be notified by email ' +
+                'when your application has been processed.',
+            unpaid:
+                'If you have not paid yet, please contact AskUs and quote your application reference so we ' +
+                'can arrange payment.',
+        },
+        referenceLabel: 'Application reference',
+        askUs: {
+            label: 'askus@library.uq.edu.au',
+            email: 'askus@library.uq.edu.au',
+            subject: 'UQ Library Membership Application',
         },
         payNow: 'Pay now',
         redirecting: 'Redirecting to UQ Payments..',
-        paymentUnavailable:
-            'This application requires payment, but the payment page could not be reached. Please contact the ' +
-            'Library to arrange payment.',
-        alumniAcknowledgement: {
-            before: 'I acknowledge that I have read the ',
-            servicesLabel: 'Services for UQ Alumni',
-            servicesUrl: 'https://www.library.uq.edu.au/library-services/services-for-uq-alumni',
-            middle: ' and I am aware that access to databases is limited to those listed ',
-            listedLabel: 'here',
-            listedUrl: 'https://web.library.uq.edu.au/find-and-borrow/library-memberships/uq-alumni-membership',
-            after: '.',
-        },
         backToHomePage: {
             label: 'Back to UQ Library home page',
             url: 'https://www.library.uq.edu.au/',

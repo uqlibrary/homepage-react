@@ -2,11 +2,13 @@ export default {
     list: {
         title: 'UQ Library Membership Admin',
         pageTitle: 'Membership Admin',
-        frozen:
+        // `when` is the formatted maintenance window (see formatOutageWindow in membershipOutage.js)
+        frozen: when =>
             'The membership backend database is being migrated to a new platform. ' +
-            'Membership applications will be unavailable from 12-2pm AEST Thursday 15th June 2017.',
+            `Membership applications will be unavailable from ${when}.`,
         loading: 'Loading membership applications',
-        loadFailed: 'The membership applications could not be loaded. Please try again.',
+        loadFailed:
+            "We couldn't load the membership applications. Please check your internet connection and, if you're working off campus, that you're connected to the UQ VPN, then try again.",
         retry: 'Try again',
         reload: 'Reload applications',
         // The triage tiles: a count per status that doubles as the status filter.
@@ -194,7 +196,8 @@ export default {
             confirmButtonLabel: 'Yes, delete',
             cancelButtonLabel: 'Cancel',
         },
-        // Feedback after a resend: the endpoint says whether it sent, so the admin is told either way. The
+        // Feedback after a resend. The API answers a send with an empty 204, and `sent` is shown then. `notSent` is
+        // shown when the request never reached the API; a refusal shows the API's own reason instead. The
         // applicant's name is prefixed by the caller, since the same dialog fronts a resend for any row.
         resendDialog: {
             confirmationBoxId: 'membership-resend',
@@ -236,7 +239,8 @@ export default {
                 'You can also just clear the field and click the update button.',
         ],
         loading: 'Loading membership types',
-        loadFailed: 'The membership types could not be loaded. Please try again.',
+        loadFailed:
+            "We couldn't load the membership types. Please check your internet connection and, if you're working off campus, that you're connected to the UQ VPN, then try again.",
         retry: 'Try again',
         // Names the list of types for a screen reader, since there are no column headers to say what it holds.
         caption: 'Membership types and their expiry dates',

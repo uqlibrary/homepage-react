@@ -1,6 +1,5 @@
 /* eslint-disable */
 import { api, SESSION_COOKIE_NAME, SESSION_USER_GROUP_COOKIE_NAME, sessionApi } from 'config';
-import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import Cookies from 'js-cookie';
 import * as routes from 'repositories/routes';
@@ -27,13 +26,22 @@ import { training_object, training_object_hospital } from './data/training';
 import { espaceSearchResponse, loans, printBalance } from './data/general';
 import { alertList } from './data/alertsLong';
 import {
+    findMembership,
+    hasPaymentAwaitingCheck,
+    membershipAdminEdited,
+    membershipAdminRead,
     membershipAttachment,
     membershipFormData,
     membershipList,
+    membershipPaymentRecorded,
+    membershipReceived,
     membershipRenewal,
+    membershipRenewed,
     membershipRenewing,
     membershipSubmitted,
     membershipTypes,
+    rememberSubmitted,
+    RENEWAL_EMAIL_PAYMENT_WAITING,
 } from './data/membership';
 import examSearch_FREN from './data/records/learningResources/examSearch_FREN';
 import examSearch_PHYS1001 from './data/records/learningResources/examSearch_PHYS1001';
@@ -64,7 +72,6 @@ import test_tag_assets_report_assets from './data/records/testAndTag/test_tag_as
 import test_tag_assets_mine from './data/records/testAndTag/test_tag_assets_mine';
 import test_tag_user_list from './data/records/testAndTag/test_tag_user_list';
 import test_tag_team_list_uql from './data/records/testAndTag/test_tag_team_list_uql';
-import test_tag_team_list_pf from './data/records/testAndTag/test_tag_team_list_pf';
 import test_tag_printer_templates_uql from './data/records/testAndTag/test_tag_printer_templates_uql';
 
 import dlor_all from './data/records/dlor/dlor_all';
@@ -426,9 +433,11 @@ mock.onGet(routes.MEMBERSHIP_FORM_DATA_API().apiUrl).reply(withDelay([200, membe
 // The membership types and their expiry dates, for the admin settings screen. The save mirrors the API: a date
 // equal to the computed one, or a blank one, drops the override and returns the type to its computed date; any
 // other date is stored as an override. The in-memory copy is updated so a change persists across a reload the
-// way the real store would hold it. Ordered before the single-record GET so `membership_types` is not read as a
-// record id.
-mock.onGet(routes.MEMBERSHIP_TYPES_API().apiUrl).reply(withDelay([200, membershipTypes]));
+// way the real store would hold it.
+// `?responseType=membershipLoadError` fails both admin loads, so the load-failed alert can be seen.
+mock.onGet(routes.MEMBERSHIP_TYPES_API().apiUrl).reply(() =>
+    withDelay(responseType === 'membershipLoadError' ? [500, {}] : [200, membershipTypes])(),
+);
 
 // A well-formed but impossible date - a month past 12 or a day past 31 - models the backend refusing the value.
 const isImpossibleDate = value => {
@@ -436,8 +445,8 @@ const isImpossibleDate = value => {
     return day > 31 || month > 12;
 };
 
-mock.onPost(new RegExp('^membership_type/[^/]+$')).reply(config => {
-    const name = config.url.split('/')[1];
+mock.onPost(new RegExp('^membership/admin/types/[^/]+$')).reply(config => {
+    const name = config.url.split('/')[3];
     const posted = JSON.parse(config.data);
     if (posted.expiry && isImpossibleDate(posted.expiry)) {
         return withDelay([500, { message: 'The expiry date could not be saved.' }])();
@@ -457,40 +466,51 @@ mock.onPost(new RegExp('^membership_type/[^/]+$')).reply(config => {
 mock.onGet(new RegExp(escapeRegExp('membership/check/renewing.*'))).reply(() =>
     withDelay([200, user === 'emcommunity' ? membershipRenewing : { renewing: false }])(),
 );
-// A submitted application: the API answers 201 with the saved record, echoing the type back.
+// A submitted application: the API answers 201 with the saved record, echoing the type back. A paying type
+// that sent a payment code gets its own code and a payment link; a free type gets neither.
 mock.onPost(routes.MEMBERSHIP_CREATE_API().apiUrl).reply(config => {
-    const { type } = JSON.parse(config.data);
-    return withDelay([201, membershipSubmitted('00000000-0000-0000-0000-000000000123', type)])();
+    const { type, payment_code: paymentCode } = JSON.parse(config.data);
+    const saved = membershipSubmitted('00000000-0000-0000-0000-000000000123', type, paymentCode);
+    rememberSubmitted(saved);
+    return withDelay([201, saved])();
 });
 
 // Whether the mock user is in the group the API gates the membership back-office on.
 const isMembershipAdmin = () =>
     (mockData.accounts[user]?.groups ?? []).some(group => group.includes('lib_libapi_MembershipAdmins'));
 
-// Reading an application back by id, which the received page falls back to on a reload.
-//
-// This is admin-only in production - it sits in the lib_libapi_MembershipAdmins route group - so an applicant
-// reloading /membership/received/:id is refused and loses their Pay now link. That is modelled here rather
-// than answering 200 to everyone, which would tell a developer the reload worked when it never can, and leave
-// the page's real fallback wording unreachable locally.
-mock.onGet(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
-    if (!isMembershipAdmin()) {
-        return withDelay([403, {}])();
-    }
+// The received page reads an application back through this open route on a reload. Registered before the
+// membership/{id}/{code} mock so `received` is not read as a code.
+// The route has no auth, so anyone with the id can read it, and the answer is limited to what the page needs.
+// membershipReceived covers the 403, 404 and payment link cases.
+mock.onGet(new RegExp('^membership/[0-9a-f-]{36}/received$')).reply(config => {
     const id = config.url.split('/')[1];
-    return withDelay([200, membershipSubmitted(id, 'community')])();
+    return withDelay(membershipReceived(id, findMembership(id)))();
 });
 
-// Recording a payment on the gateway's return leg.
-mock.onPost(new RegExp('^membership/[^/]+/payment$')).reply(withDelay([200, { status: 'ok' }]));
+// The admin-only full record. An applicant who isn't in the admin group is refused.
+mock.onGet(new RegExp('^membership/admin/[0-9a-f-]{36}$')).reply(config =>
+    withDelay(membershipAdminRead(config.url.split('/')[2], isMembershipAdmin()))(),
+);
 
-// A renewal link — membership/{id}/{code} — resolves to the record the form opens prefilled.
+// Recording a payment on the gateway's return leg. The API answers with the id alone, and leaves the member
+// unconfirmed until an admin checks the payment. The payment is saved, so a reloaded received page knows the
+// applicant has paid.
+mock.onPost(new RegExp('^membership/[^/]+/payment$')).reply(config =>
+    withDelay(membershipPaymentRecorded(config.url.split('/')[1], JSON.parse(config.data)))(),
+);
+
+// A renewal link (membership/{id}/{code}) resolves to the record the form opens prefilled.
 mock.onGet(new RegExp(`^membership/${membershipRenewal.id}/[^/]+$`)).reply(withDelay([200, membershipRenewal]));
 
-// Submitting a renewal answers with the saved record, the same as a fresh application.
-mock.onPost(new RegExp('^membership/[^/]+/[^/]+/renew$')).reply(
-    withDelay([200, membershipSubmitted(membershipRenewal.id, membershipRenewal.type)]),
-);
+// Submitting a renewal answers with the saved record. It keeps the stored type and clears the payment results,
+// and a paying type gets its own code and a payment link whatever code the form sent.
+// The renewal is saved as the API saves it, so a reload of the received page reads it back.
+mock.onPost(new RegExp('^membership/[^/]+/[^/]+/renew$')).reply(config => {
+    const saved = membershipRenewed(membershipRenewal, JSON.parse(config.data));
+    rememberSubmitted(saved);
+    return withDelay([200, saved])();
+});
 
 // Uploading a supporting document answers with the stored attachment.
 mock.onPost(routes.MEMBERSHIP_FILE_UPLOAD_API().apiUrl).reply(withDelay([200, [membershipAttachment]]));
@@ -505,8 +525,8 @@ mock.onGet(new RegExp('^file/membership/[^/]+$')).reply(withDelay([200, [`${wind
 // (id 104) - answers with a 4xx carrying that reason as a message, so the admin is told what actually failed
 // rather than having a 200 unpacked to discover it did. The message travels as the API frames it, a
 // single-element array.
-mock.onPost(new RegExp('^membership/[^/]+/confirm$')).reply(config => {
-    const id = config.url.split('/')[1];
+mock.onPost(new RegExp('^membership/admin/[^/]+/confirm$')).reply(config => {
+    const id = config.url.split('/')[2];
     const membership = membershipList.find(item => item.id === id);
     if (id.endsWith('104')) {
         return withDelay([422, ['This applicant is already a member.']])();
@@ -524,7 +544,7 @@ mock.onPost(new RegExp('^membership/[^/]+/confirm$')).reply(config => {
 //
 // locale.global.errorMessages has no 400, so the first arrives at the page as a bare axios Error and the page
 // supplies wording of its own; the second is merged over the 422 wording by the interceptor and shown as-is.
-mock.onPost(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
+mock.onPost(new RegExp('^membership/admin/[0-9a-f-]{36}$')).reply(config => {
     const membership = JSON.parse(config.data);
     if (String(membership.barcode).endsWith('0000')) {
         return withDelay([
@@ -542,16 +562,28 @@ mock.onPost(new RegExp('^membership/[0-9a-f-]{36}$')).reply(config => {
             },
         ])();
     }
-    return withDelay([200, membership])();
+    const stored = findMembership(membership.id);
+    if (!stored) {
+        return withDelay([404, [`Membership: user ${membership.id} Not Found`]])();
+    }
+    // The payment results stay as stored. Only the payment callback writes them.
+    return withDelay([200, membershipAdminEdited(stored, membership)])();
 });
 
-// Resending a renewal email. The endpoint reports whether it sent by its body - here always true - rather
-// than by an error status, so a member who lost their link can be sent it again.
-mock.onGet(new RegExp('^membership/[^/]+/mail$')).reply(withDelay([200, true]));
+// Resending a renewal email. The API answers a send with 204 and an empty body. A member who has paid but
+// isn't confirmed yet is refused with a 422. The body is a one-element array holding the message, as the API
+// sends it.
+mock.onGet(new RegExp('^membership/admin/[^/]+/mail$')).reply(config => {
+    const id = config.url.split('/')[2];
+    if (hasPaymentAwaitingCheck(findMembership(id))) {
+        return withDelay([422, [RENEWAL_EMAIL_PAYMENT_WAITING]])();
+    }
+    return withDelay([204])();
+});
 
 // Deleting an application - reached at the same address as reading one by id, with the DELETE method, so it
 // does not collide with the GET above.
-mock.onDelete(new RegExp('^membership/[0-9a-f-]{36}$')).reply(withDelay([200, { status: 'ok' }]));
+mock.onDelete(new RegExp('^membership/admin/[0-9a-f-]{36}$')).reply(withDelay([200, { status: 'ok' }]));
 
 // The admin back-office at /admin/membership. The real queue is ~9,500 applications, so this endpoint answers
 // with one searched, filtered, ordered page at a time inside an envelope - `{ data, pagination, counts }`. The
@@ -564,7 +596,10 @@ const membershipSortKey = membership => {
     return `${year}${month}${day}${time.replace(/:/g, '')}`;
 };
 
-mock.onGet(new RegExp('^memberships')).reply(config => {
+mock.onGet(new RegExp('^membership/admin/memberships')).reply(config => {
+    if (responseType === 'membershipLoadError') {
+        return withDelay([500, {}])();
+    }
     const params = config.params ?? {};
     const name = params['filter[name]'];
     const type = params['filter[type]'];
@@ -638,7 +673,20 @@ function getSpecificDlorObject(dlorId) {
     return singleRecord === null ? [404, {}] : [200, { data: singleRecord }];
 }
 
-mock.onGet(/dlor\/(public|auth)\/find\/.*/)
+mock.onGet(/dlor\/auth\/object\/.*\/edit/)
+    .reply(config => {
+        const dlorId = config.url.split('/').at(-2).split('?')[0];
+        if (responseType === 'error') {
+            return [500, {}];
+        } else if (dlorId === 'missingRecord') {
+            return [200, { data: {} }];
+        } else if (dlorId === 'object_404') {
+            return [404, { status: 'error', message: 'No records found for that UUID' }];
+        } else {
+            return getSpecificDlorObject(dlorId);
+        }
+    })
+    .onGet(/dlor\/(public|auth)\/find\/.*/)
     .reply(config => {
         const urlparts = config.url.split('/').pop();
         const dlorId = urlparts.split('?')[0];
@@ -2427,55 +2475,27 @@ function filterExamPaperListByPattern(data, pattern) {
 }
 
 function resetWeeklyHourDatesToBeCurrent(data) {
-    const timezone = 'Australia/Brisbane';
+    try {
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
 
-    const now = new Date();
-    const dateString = now.toLocaleString('en-US', { timeZone: timezone });
-    const currentDate = new Date(dateString);
+        const updatedData = JSON.parse(JSON.stringify(data));
 
-    const currentDayOfWeek = currentDate.getDay();
-
-    const startOfWeek = new Date(currentDate);
-    const daysFromMonday = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1;
-    startOfWeek.setDate(currentDate.getDate() - daysFromMonday);
-
-    const dayOffsets = {
-        Monday: 0,
-        Tuesday: 1,
-        Wednesday: 2,
-        Thursday: 3,
-        Friday: 4,
-        Saturday: 5,
-        Sunday: 6,
-    };
-
-    function formatDate(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    }
-
-    function getDateForDay(dayName, weekOffset = 0) {
-        const date = new Date(startOfWeek);
-        const dayOffset = dayOffsets[dayName];
-        date.setDate(startOfWeek.getDate() + dayOffset + weekOffset * 7);
-        return formatDate(date);
-    }
-
-    const updatedData = JSON.parse(JSON.stringify(data)); // don't mutate original
-
-    updatedData.locations.forEach(location => {
-        location.departments?.forEach(department => {
-            department.weeks?.forEach((week, weekIndex) => {
-                Object.keys(week).forEach(dayName => {
-                    if (week[dayName].date) {
-                        week[dayName].date = getDateForDay(dayName, weekIndex);
-                    }
+        updatedData.locations.forEach(location => {
+            location.departments?.forEach(department => {
+                const dateblock = department?.dates?.pop();
+                const newDates = {};
+                Object.values(dateblock).forEach((openingHours, ii) => {
+                    const d = new Date(`${today}T00:00:00Z`);
+                    d.setUTCDate(d.getUTCDate() + ii);
+                    const newDate = d.toISOString().slice(0, 10);
+                    newDates[newDate] = openingHours;
                 });
+                department.dates = [];
+                department.dates.push(newDates);
             });
         });
-    });
-
-    return updatedData;
+        return updatedData;
+    } catch (e) {
+        console.log('ERROR ', e);
+    }
 }

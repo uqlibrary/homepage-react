@@ -208,8 +208,8 @@ describe('Backend routes method', () => {
         const MockDate = require('mockdate');
         MockDate.set('2020-01-01T00:00:00.000Z', 10);
         expect(routes.WEEKLYHOURS_API()).toEqual({
-            apiUrl: 'library_hours/week',
-            options: { params: { weeks: 2, ts: '1577836800000' } },
+            apiUrl: 'library_hours/weeks',
+            options: { params: { weeks: 1, ts: '1577836800000' } },
         });
         MockDate.reset();
     });
@@ -417,6 +417,7 @@ describe('Backend routes method', () => {
 
             expect(routes.DLOR_DEMOGRAPHICS_SAVE_API()).toEqual({ apiUrl: 'dlor/auth/demographics' });
             expect(routes.DLOR_AUTHENTICATED_GET_BY_ID_API({ id: 100 })).toEqual({ apiUrl: 'dlor/auth/find/100' });
+            expect(routes.DLOR_EDIT_GET_BY_ID_API({ id: 100 })).toEqual({ apiUrl: 'dlor/auth/object/100/edit' });
             expect(routes.DLOR_OWNED_UPDATE_API(100)).toEqual({ apiUrl: 'dlor/auth/object/100' });
             expect(routes.DLOR_SERIES_LOAD_API(100)).toEqual({ apiUrl: 'dlor/public/series/find/100' });
             expect(routes.DLOR_FAVOURITES_API()).toEqual({ apiUrl: 'dlor/auth/favourites' });
@@ -500,6 +501,10 @@ describe('membership routes', () => {
         expect(routes.MEMBERSHIP_FORM_DATA_API()).toEqual({ apiUrl: 'membership' });
     });
 
+    it('should construct url for MEMBERSHIP_RECEIVED_API', () => {
+        expect(routes.MEMBERSHIP_RECEIVED_API({ id: 'abc-123' })).toEqual({ apiUrl: 'membership/abc-123/received' });
+    });
+
     it('should construct url for MEMBERSHIP_CREATE_API', () => {
         expect(routes.MEMBERSHIP_CREATE_API()).toEqual({ apiUrl: 'membership' });
     });
@@ -511,9 +516,33 @@ describe('membership routes', () => {
         });
     });
 
+    it('keeps the public membership addresses outside membership/admin/', () => {
+        const id = 'abc-123';
+        const code = 'def-456';
+        expect(routes.MEMBERSHIP_PAYMENT_API({ id })).toEqual({ apiUrl: 'membership/abc-123/payment' });
+        expect(routes.MEMBERSHIP_BY_CODE_API({ id, code })).toEqual({ apiUrl: 'membership/abc-123/def-456' });
+        expect(routes.MEMBERSHIP_RENEW_API({ id, code })).toEqual({ apiUrl: 'membership/abc-123/def-456/renew' });
+        expect(routes.MEMBERSHIP_FILE_UPLOAD_API()).toEqual({ apiUrl: 'file/membership' });
+    });
+
+    it('addresses every admin-only membership endpoint under membership/admin/', () => {
+        const id = 'abc-123';
+        expect(routes.MEMBERSHIP_CONFIRM_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123/confirm' });
+        expect(routes.MEMBERSHIP_DELETE_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123' });
+        expect(routes.MEMBERSHIP_UPDATE_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123' });
+        expect(routes.MEMBERSHIP_RESEND_EMAIL_API({ id })).toEqual({ apiUrl: 'membership/admin/abc-123/mail' });
+        expect(routes.MEMBERSHIP_TYPES_API()).toEqual({
+            apiUrl: 'membership/admin/types',
+            options: { params: { ts: frozenTimestamp } },
+        });
+        expect(routes.MEMBERSHIP_TYPE_UPDATE_API({ name: 'alumni' })).toEqual({
+            apiUrl: 'membership/admin/types/alumni',
+        });
+    });
+
     it('MEMBERSHIPS_LIST_API defaults to page 1, the default page size and newest-first', () => {
         expect(routes.MEMBERSHIPS_LIST_API()).toEqual({
-            apiUrl: 'memberships',
+            apiUrl: 'membership/admin/memberships',
             options: { params: { ts: frozenTimestamp, page: 1, per_page: 20, 'orderBy[submitted_on]': 'DESC' } },
         });
     });
@@ -529,7 +558,7 @@ describe('membership routes', () => {
                 perPage: 25,
             }),
         ).toEqual({
-            apiUrl: 'memberships',
+            apiUrl: 'membership/admin/memberships',
             options: {
                 params: {
                     ts: frozenTimestamp,

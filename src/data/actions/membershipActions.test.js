@@ -187,16 +187,25 @@ describe('Membership actions', () => {
     });
 
     describe('resendRenewalEmail', () => {
-        it('resolves with a truthy result when the email is sent', async () => {
-            mockApi.onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl).reply(200, true);
+        // The API answers a send with 204 and an empty body.
+        it('resolves without dispatching a failure when the API answers an empty 204', async () => {
+            mockApi.onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl).reply(204);
 
-            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).resolves.toBe(true);
+            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).resolves.toBeUndefined();
+            expect(mockActionsStore.getActions()).toEqual([]);
         });
 
-        it('resolves with a falsy result when the endpoint reports it did not send', async () => {
-            mockApi.onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl).reply(200, false);
+        it('rejects with the API message when the member has a payment waiting to be checked', async () => {
+            const refusal =
+                'This member has a payment waiting for an admin to check. Confirm them before sending a renewal email.';
+            mockApi
+                .onGet(repositories.routes.MEMBERSHIP_RESEND_EMAIL_API({ id: 'abc-123' }).apiUrl)
+                .reply(422, [refusal]);
 
-            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).resolves.toBe(false);
+            await expect(mockActionsStore.dispatch(resendRenewalEmail('abc-123'))).rejects.toMatchObject({
+                message: refusal,
+            });
+            expect(mockActionsStore.getActions()).toHaveDispatchedActions([actions.MEMBERSHIP_SAVE_FAILED]);
         });
 
         it('dispatches save failed and rejects when the request cannot be reached', async () => {
@@ -280,9 +289,11 @@ describe('Membership actions', () => {
     });
 
     describe('loadMembership', () => {
-        it('dispatches loading then loaded with the record', async () => {
+        // The open received route, not the admin-only membership/admin/{id}, so an applicant who isn't signed in gets
+        // their application back.
+        it('dispatches loading then loaded with the record from the open received route', async () => {
             const record = { id: 'abc-123', type: 'community', status: 'unconfirmed' };
-            mockApi.onGet(repositories.routes.MEMBERSHIP_BY_ID_API({ id: 'abc-123' }).apiUrl).reply(200, record);
+            mockApi.onGet('membership/abc-123/received').reply(200, record);
 
             await mockActionsStore.dispatch(loadMembership('abc-123'));
 
@@ -290,10 +301,11 @@ describe('Membership actions', () => {
                 actions.MEMBERSHIP_LOADING,
                 actions.MEMBERSHIP_LOADED,
             ]);
+            expect(mockApi.history.get.map(request => request.url)).toEqual(['membership/abc-123/received']);
         });
 
-        it('dispatches loading then failed when the record cannot be read', async () => {
-            mockApi.onGet(repositories.routes.MEMBERSHIP_BY_ID_API({ id: 'abc-123' }).apiUrl).reply(403);
+        it('dispatches loading then failed when the application is no longer unconfirmed', async () => {
+            mockApi.onGet(repositories.routes.MEMBERSHIP_RECEIVED_API({ id: 'abc-123' }).apiUrl).reply(403);
 
             await mockActionsStore.dispatch(loadMembership('abc-123'));
 
@@ -464,7 +476,7 @@ describe('Membership actions', () => {
 
     describe('loadMemberships', () => {
         it('dispatches loading then loaded with the page, pagination and counts, converting attachments', async () => {
-            mockApi.onGet(new RegExp('memberships')).reply(200, {
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(200, {
                 data: [{ id: 'abc-123', attachment_0: '{"key":"a"}' }, { id: 'def-456' }],
                 pagination: { total: 42, page: 1, per_page: 20, pages: 3 },
                 counts: { all: 42, unconfirmed: 10, renewing: 12, confirmed: 20 },
@@ -481,7 +493,7 @@ describe('Membership actions', () => {
         });
 
         it('treats a body without a data array as an empty page', async () => {
-            mockApi.onGet(new RegExp('memberships')).reply(200, { pagination: { total: 0 } });
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(200, { pagination: { total: 0 } });
 
             await mockActionsStore.dispatch(loadMemberships({}));
 
@@ -490,7 +502,7 @@ describe('Membership actions', () => {
         });
 
         it('dispatches loading then failed when the listing cannot be read', async () => {
-            mockApi.onGet(new RegExp('memberships')).reply(404);
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(404);
 
             await mockActionsStore.dispatch(loadMemberships({}));
 
@@ -503,7 +515,7 @@ describe('Membership actions', () => {
 
     describe('fetchAllMemberships', () => {
         it('walks every page and returns the accumulated records in order, converting attachments', async () => {
-            mockApi.onGet(new RegExp('memberships')).reply(config => {
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(config => {
                 const page = Number(config.params.page);
                 const data = page === 1 ? [{ id: 'a', attachment_0: '{"key":"a"}' }] : [{ id: 'b' }];
                 return [200, { data, pagination: { total: 2, page, per_page: 200, pages: 2 } }];
@@ -517,7 +529,7 @@ describe('Membership actions', () => {
 
         it('asks for the export page size rather than the on-screen one', async () => {
             let seenPerPage;
-            mockApi.onGet(new RegExp('memberships')).reply(config => {
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(config => {
                 seenPerPage = config.params.per_page;
                 return [200, { data: [], pagination: { total: 0, page: 1, per_page: 200, pages: 1 } }];
             });
@@ -528,7 +540,7 @@ describe('Membership actions', () => {
         });
 
         it('stops after a single page when the body carries no pagination', async () => {
-            mockApi.onGet(new RegExp('memberships')).reply(200, { data: [{ id: 'only' }] });
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(200, { data: [{ id: 'only' }] });
 
             const all = await mockActionsStore.dispatch(fetchAllMemberships({}));
 
@@ -536,7 +548,7 @@ describe('Membership actions', () => {
         });
 
         it('rejects when a page cannot be read', async () => {
-            mockApi.onGet(new RegExp('memberships')).reply(500);
+            mockApi.onGet(new RegExp('^membership/admin/memberships')).reply(500);
 
             await expect(mockActionsStore.dispatch(fetchAllMemberships({}))).rejects.toBeTruthy();
         });
