@@ -30,7 +30,6 @@ export const BookableSpacesDetailPage = ({
     bookableSpacesRoomList,
     facilityTypeList,
     spacesFavouritesList,
-    // spacesFavouritesLoading,
     spacesFavouritesError,
 }) => {
     // "spaceUuid" matching the param passed in pathConfig.js and config/routes.js
@@ -263,7 +262,6 @@ export const BookableSpacesDetailPage = ({
                                     isFavourite={spacesFavouritesList?.some(
                                         fav => fav.space_id === bookableSpaceGetResult?.data?.space_id,
                                     )}
-                                    // spacesFavouritesLoading={spacesFavouritesLoading || bookableSpaceGetting}
                                     spacesFavouritesError={spacesFavouritesError || bookableSpaceGetError}
                                 />
                             </Grid>
@@ -289,7 +287,6 @@ BookableSpacesDetailPage.propTypes = {
     facilityTypeList: PropTypes.any,
     selectedSpace: PropTypes.any,
     spacesFavouritesList: PropTypes.any,
-    // spacesFavouritesLoading: PropTypes.any,
     spacesFavouritesError: PropTypes.any,
 };
 
