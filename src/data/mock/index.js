@@ -2477,23 +2477,31 @@ function filterExamPaperListByPattern(data, pattern) {
 function resetWeeklyHourDatesToBeCurrent(data) {
     try {
         const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+        const todayWeekday = new Date(`${today}T00:00:00Z`).getUTCDay();
 
-        const updatedData = JSON.parse(JSON.stringify(data));
+        const updatedData = JSON.parse(JSON.stringify(data)); // don't mutate original
 
+        // rewrite the keys, which are dates, to be current dates - only extract 7 days worth from the dozen provided, matching weekdays (eg, monday to monday)
         updatedData.locations.forEach(location => {
             location.departments?.forEach(department => {
-                const dateblock = department?.dates?.pop();
+                const entries = Object.entries(department.dates).sort(([a], [b]) => a.localeCompare(b));
+
+                const start = entries.findIndex(([key]) => new Date(`${key}T00:00:00Z`).getUTCDay() === todayWeekday);
+                if (start === -1) {
+                    department.dates = {};
+                    return;
+                }
+
                 const newDates = {};
-                Object.values(dateblock).forEach((openingHours, ii) => {
+                entries.slice(start, start + 7).forEach(([, value], dateOffset) => {
                     const d = new Date(`${today}T00:00:00Z`);
-                    d.setUTCDate(d.getUTCDate() + ii);
-                    const newDate = d.toISOString().slice(0, 10);
-                    newDates[newDate] = openingHours;
+                    d.setUTCDate(d.getUTCDate() + dateOffset);
+                    newDates[d.toISOString().slice(0, 10)] = value;
                 });
-                department.dates = [];
-                department.dates.push(newDates);
+                department.dates = newDates;
             });
         });
+
         return updatedData;
     } catch (e) {
         console.log('ERROR ', e);
