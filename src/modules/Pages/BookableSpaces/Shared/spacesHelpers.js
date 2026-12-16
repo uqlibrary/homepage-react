@@ -92,41 +92,81 @@ export const getFlatFacilityTypeList = facilityTypes => {
 
 function formatDays(departmentData) {
     function getDayOfWeek(date) {
-        const dayOfWeek = new Date(date).getDay();
-        return isNaN(dayOfWeek)
+        console.log('spacesHelpers getDayOfWeek date=', date);
+        const newDate = new Date(date);
+        const dayOfWeek = newDate.getDay();
+        let label = isNaN(dayOfWeek)
             ? null
             : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dayOfWeek];
+
+        const today = new Date();
+        if (today.toISOString().split('T')[0] === newDate.toISOString().split('T')[0]) {
+            label = 'Today';
+        }
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        if (tomorrow.toISOString().split('T')[0] === newDate.toISOString().split('T')[0]) {
+            label = 'Tomorrow';
+        }
+        return label;
     }
 
-    let result = departmentData;
-    /* istanbul ignore else */
-    if (!!departmentData?.dates) {
-        // Filter days to include only the next 7 days starting from today
-        const filteredDays = [];
-        Object.entries(departmentData?.dates[0] || [])?.forEach(([date, details]) => {
-            filteredDays.push({
-                ...details,
-                day: date,
-            });
-        });
+    console.log('spacesHelpers formatDays departmentData=', departmentData);
 
-        // Sort by date to ensure chronological order
-        filteredDays?.sort((a, b) => new Date(a?.date) - new Date(b?.date));
+    // Get today's date (start of day)
+    const today = new Date();
+    today?.setHours(0, 0, 0, 0);
 
-        filteredDays?.map((d, index) => {
-            d.dayName = getDayOfWeek(d.day);
-            if (index <= 1) {
-                d.dayName = index === 0 ? 'Today' : 'Tomorrow';
-            }
-            return d;
-        });
+    // Calculate the end date (6 days from today)
+    const endDate = new Date(today);
+    endDate?.setDate(today?.getDate() + 6);
 
-        result = filteredDays;
-    }
-    return result;
+    // Filter days to include only the next 7 days starting from today
+    console.log('spacesHelpers formatDays departmentData?.dates=', departmentData?.dates);
+    const filteredDays = [];
+    Object.entries(departmentData.dates).map((parts, i) => {
+        const theDate = parts[0];
+        const day = parts[1];
+        console.log('spacesHelpers formatDays date=', theDate, i, day);
+        // const filteredDays = departmentData?.dates?.filter(day => {
+        const dayDate = new Date(theDate);
+        dayDate?.setHours(0, 0, 0, 0);
+
+        if (dayDate >= today && dayDate <= endDate) {
+            const newDay = {
+                date: theDate,
+                dayName: getDayOfWeek(theDate),
+                ...day,
+            };
+            filteredDays.push(newDay);
+        }
+    });
+    console.log('spacesHelpers formatDays filteredDays=', filteredDays);
+
+    // Sort by date to ensure chronological order
+    filteredDays?.sort((a, b) => new Date(a?.date) - new Date(b?.date));
+
+    return filteredDays;
+
+    // // // label with name of weekday (or "Today" or "Tomorrow") for display
+    // // filteredDays?.map(d => {
+    // //     d.dayName = getDayOfWeek(d.date);
+    // //     return d;
+    // // });
+    //
+    // // Return the department with filtered days
+    // const result = {
+    //     ...departmentData,
+    //     next7days: filteredDays,
+    // };
+    // delete result.days;
+    // console.log('spacesHelpers formatDays result=', result);
+    //
+    // return result;
 }
 
 export const spaceOpeningHours = (bookableSpace, weeklyHours) => {
+    console.log('spacesHelpers spaceOpeningHours', bookableSpace?.space_opening_hours_id, weeklyHours);
     const targetId = bookableSpace?.space_opening_hours_id;
     if (!targetId) {
         return [];
@@ -141,6 +181,7 @@ export const spaceOpeningHours = (bookableSpace, weeklyHours) => {
             department => Number(department?.lid) === Number(targetId),
         );
     });
+    console.log('spacesHelpers spaceOpeningHours matchingLocation', matchingLocation);
 
     if (!matchingLocation) {
         return [];
@@ -150,12 +191,17 @@ export const spaceOpeningHours = (bookableSpace, weeklyHours) => {
         department =>
             Number(department?.lid) === Number(targetId) || Number(matchingLocation?.lid) === Number(targetId),
     );
+    console.log('spacesHelpers spaceOpeningHoursmatchingDepartments', matchingLocation);
 
     const relevantDepartment = matchingDepartments || /* istanbul ignore next */ matchingLocation?.departments;
-    return formatDays(relevantDepartment) || []; // ?.next7days || /* istanbul ignore next */ [];
+    console.log('spacesHelpers spaceOpeningHours relevantDepartment', relevantDepartment);
+    const dates = formatDays(relevantDepartment) || [];
+    console.log('spacesHelpers spaceOpeningHours dates', dates);
+    return dates; // ?.next7days || /* istanbul ignore next */ [];
 };
 
 export const getSpaceOpenStatus = (bookableSpace, weeklyHours) => {
+    console.log('spaceOpeningHours from spacesHelpers');
     const days = spaceOpeningHours(bookableSpace, weeklyHours);
     if (!days || days.length === 0) {
         return null;
@@ -163,7 +209,7 @@ export const getSpaceOpenStatus = (bookableSpace, weeklyHours) => {
 
     const today = days[0];
 
-    const status = today?.times?.status;
+    const status = today?.status;
     if (status === 'closed') {
         return 'closed';
     }
@@ -195,7 +241,7 @@ export const getSpaceOpenStatus = (bookableSpace, weeklyHours) => {
         return 'open';
     }
 
-    const rawFlag = today?.times?.currently_open ?? today?.currently_open;
+    const rawFlag = today?.currently_open ?? today?.currently_open;
     if (typeof rawFlag === 'boolean') {
         return rawFlag ? 'open' : 'closed';
     }
