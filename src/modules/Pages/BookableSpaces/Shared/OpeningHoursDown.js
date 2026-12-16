@@ -18,13 +18,6 @@ export const OpeningHoursDown = ({
     bookableSpace,
     showShortList = true,
 }) => {
-    console.log(
-        'OpeningHoursDown weeklyHours=',
-        weeklyHoursLoading,
-        weeklyHoursError,
-        weeklyHours?.locations[0].name,
-        weeklyHours?.locations[0].departments[0],
-    );
     const theme = useTheme();
 
     const spaceId = bookableSpace?.space_id;

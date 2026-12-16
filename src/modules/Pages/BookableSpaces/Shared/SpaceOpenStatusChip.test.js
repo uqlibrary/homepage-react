@@ -4,27 +4,26 @@ import { rtlRender, screen } from 'test-utils';
 
 import { SpaceOpenStatusChip } from './SpaceOpenStatusChip';
 
+const monthApril = 3;
+
 describe('SpaceOpenStatusChip', () => {
     const pad = value => String(value).padStart(2, '0');
     const formatDate = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const formatDateTime = date =>
         `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 
-    const buildWeeklyHoursForDay = (dayName, date, openTime, closeTime) => ({
+    const buildWeeklyHoursForDay = (dateYYYYMMDD, openTime, closeTime) => ({
         locations: [
             {
                 departments: [
                     {
                         lid: 77,
-                        dates: [
-                            {
-                                [dayName]: {
-                                    date: formatDate(date),
-                                    open: openTime,
-                                    close: closeTime,
-                                },
+                        dates: {
+                            [dateYYYYMMDD]: {
+                                open: openTime,
+                                close: closeTime,
                             },
-                        ],
+                        },
                     },
                 ],
             },
@@ -62,7 +61,7 @@ describe('SpaceOpenStatusChip', () => {
     });
 
     it('renders a current outage as currently closed', () => {
-        const now = new Date(2026, 3, 24, 10, 0, 0, 0);
+        const now = new Date(2026, monthApril, 24, 10, 0, 0, 0);
         jest.useFakeTimers().setSystemTime(now.getTime());
 
         rtlRender(
@@ -70,13 +69,13 @@ describe('SpaceOpenStatusChip', () => {
                 space={{
                     space_outages: [
                         {
-                            space_outage_start: formatDateTime(new Date(2026, 3, 24, 9, 0, 0, 0)),
-                            space_outage_end: formatDateTime(new Date(2026, 3, 24, 18, 0, 0, 0)),
+                            space_outage_start: formatDateTime(new Date(2026, monthApril, 24, 9, 0, 0, 0)),
+                            space_outage_end: formatDateTime(new Date(2026, monthApril, 24, 18, 0, 0, 0)),
                             space_outage_reason: 'Maintenance',
                         },
                     ],
                 }}
-                weeklyHours={buildWeeklyHoursForDay('Friday', new Date(2026, 3, 24), '09:00:00', '17:00:00')}
+                weeklyHours={buildWeeklyHoursForDay('2026-04-24', '09:00:00', '17:00:00')}
                 weeklyHoursLoading={false}
                 weeklyHoursError={false}
             />,
@@ -86,7 +85,7 @@ describe('SpaceOpenStatusChip', () => {
     });
 
     it('renders an upcoming outage as closing soon', () => {
-        const now = new Date(2026, 3, 24, 9, 0, 0, 0);
+        const now = new Date(2026, monthApril, 24, 9, 0, 0, 0);
         jest.useFakeTimers().setSystemTime(now.getTime());
 
         rtlRender(
@@ -94,13 +93,13 @@ describe('SpaceOpenStatusChip', () => {
                 space={{
                     space_outages: [
                         {
-                            space_outage_start: formatDateTime(new Date(2026, 3, 25, 9, 0, 0, 0)),
-                            space_outage_end: formatDateTime(new Date(2026, 3, 25, 18, 0, 0, 0)),
+                            space_outage_start: formatDateTime(new Date(2026, monthApril, 25, 9, 0, 0, 0)),
+                            space_outage_end: formatDateTime(new Date(2026, monthApril, 25, 18, 0, 0, 0)),
                             space_outage_reason: 'Lift works',
                         },
                     ],
                 }}
-                weeklyHours={buildWeeklyHoursForDay('Friday', new Date(2026, 3, 24), '09:00:00', '17:00:00')}
+                weeklyHours={buildWeeklyHoursForDay('2026-04-24', '09:00:00', '17:00:00')}
                 weeklyHoursLoading={false}
                 weeklyHoursError={false}
             />,
@@ -110,12 +109,12 @@ describe('SpaceOpenStatusChip', () => {
     });
 
     it('renders open now when the current opening period is active', () => {
-        jest.useFakeTimers().setSystemTime(new Date(2026, 3, 24, 10, 0, 0, 0).getTime());
+        jest.useFakeTimers().setSystemTime(new Date(2026, monthApril, 24, 10, 0, 0, 0).getTime());
 
         rtlRender(
             <SpaceOpenStatusChip
                 space={{ space_outages: [], space_opening_hours_id: 77 }}
-                weeklyHours={buildWeeklyHoursForDay('Friday', new Date(2026, 3, 24), '09:00:00', '17:00:00')}
+                weeklyHours={buildWeeklyHoursForDay('2026-04-24', '09:00:00', '17:00:00')}
                 weeklyHoursLoading={false}
                 weeklyHoursError={false}
             />,
@@ -125,12 +124,12 @@ describe('SpaceOpenStatusChip', () => {
     });
 
     it('renders closed when the current opening period has already ended', () => {
-        jest.useFakeTimers().setSystemTime(new Date(2026, 3, 24, 18, 0, 0, 0).getTime());
+        jest.useFakeTimers().setSystemTime(new Date(2026, monthApril, 24, 18, 0, 0, 0).getTime());
 
         rtlRender(
             <SpaceOpenStatusChip
                 space={{ space_outages: [], space_opening_hours_id: 77 }}
-                weeklyHours={buildWeeklyHoursForDay('Friday', new Date(2026, 3, 24), '09:00:00', '17:00:00')}
+                weeklyHours={buildWeeklyHoursForDay('2026-04-24', '09:00:00', '17:00:00')}
                 weeklyHoursLoading={false}
                 weeklyHoursError={false}
             />,
@@ -140,12 +139,12 @@ describe('SpaceOpenStatusChip', () => {
     });
 
     it('renders nothing when no valid opening status is available', () => {
-        jest.useFakeTimers().setSystemTime(new Date(2026, 3, 24, 10, 0, 0, 0).getTime());
+        jest.useFakeTimers().setSystemTime(new Date(2026, monthApril, 24, 10, 0, 0, 0).getTime());
 
         rtlRender(
             <SpaceOpenStatusChip
                 space={{ space_outages: [], space_opening_hours_id: 77 }}
-                weeklyHours={buildWeeklyHoursForDay('Friday', new Date(2026, 3, 24), null, null)}
+                weeklyHours={buildWeeklyHoursForDay('2026-04-24', null, null)}
                 weeklyHoursLoading={false}
                 weeklyHoursError={false}
             />,
@@ -157,13 +156,13 @@ describe('SpaceOpenStatusChip', () => {
     });
 
     it('renders the closing-soon status branch without emitting a React child error', () => {
-        jest.useFakeTimers().setSystemTime(new Date(2026, 3, 24, 16, 30, 0, 0).getTime());
+        jest.useFakeTimers().setSystemTime(new Date(2026, monthApril, 24, 16, 30, 0, 0).getTime());
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
         rtlRender(
             <SpaceOpenStatusChip
                 space={{ space_outages: [], space_opening_hours_id: 77 }}
-                weeklyHours={buildWeeklyHoursForDay('Friday', new Date(2026, 3, 24), '15:30:00', '17:00:00')}
+                weeklyHours={buildWeeklyHoursForDay('2026-04-24', '15:30:00', '17:00:00')}
                 weeklyHoursLoading={false}
                 weeklyHoursError={false}
             />,
