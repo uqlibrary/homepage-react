@@ -18,9 +18,17 @@ export const OpeningHoursDown = ({
     bookableSpace,
     showShortList = true,
 }) => {
+    console.log(
+        'OpeningHoursDown weeklyHours=',
+        weeklyHoursLoading,
+        weeklyHoursError,
+        weeklyHours?.locations[0].name,
+        weeklyHours?.locations[0].departments[0],
+    );
     const theme = useTheme();
 
     const spaceId = bookableSpace?.space_id;
+    const libraryName = bookableSpace?.space_library_name;
 
     if (weeklyHoursLoading === true) {
         return null;
@@ -39,23 +47,29 @@ export const OpeningHoursDown = ({
         return ''; // we don't get the building opening hours for this location
     }
 
+    console.log('spaceOpeningHours from OpeningHoursDown');
     const openingHoursList = spaceOpeningHours(bookableSpace, weeklyHours);
+    console.log('OpeningHoursDown openingHoursList=', openingHoursList);
 
     if (!openingHoursList || openingHoursList?.length === 0) {
         return ''; // no opening hours
     }
 
     const displayList = showShortList ? openingHoursList?.slice(0, 2) : openingHoursList;
+    console.log('OpeningHoursDown displayList=', displayList);
     return (
         <>
             <Box>
                 <StyledHeadingTypography component="h4" variant="body2" sx={{ mb: 1 }}>
-                    {bookableSpace?.space_library_name} opening hours
+                    {libraryName} opening hours
                 </StyledHeadingTypography>
-                <Stack spacing={0} data-testid={`space-${bookableSpace?.space_id}-openingHours`}>
+                <Stack spacing={0} data-testid={`space-${spaceId}-openingHours`}>
+                    {/* {Object.entries(displayList.dates).map((parts, i) => {*/}
+                    {/*    const d = parts[1];*/}
                     {displayList?.map((d, i) => {
                         const isToday = d?.dayName === 'Today';
                         const colorByDay = isToday ? theme.palette.primary.main : theme.palette.designSystem.bodyCopy;
+                        console.log('OpeningHoursDown dates ', i, d);
                         return (
                             <Box
                                 key={i}
@@ -76,7 +90,7 @@ export const OpeningHoursDown = ({
                                 <Typography
                                     variant="body2"
                                     sx={{ fontWeight: isToday ? 700 : 400, color: colorByDay }}
-                                    data-testid={`space-${bookableSpace?.space_id}-openingHours-${i}`}
+                                    data-testid={`space-${spaceId}-openingHours-${i}`}
                                 >
                                     {d?.dayName}
                                 </Typography>
@@ -86,6 +100,7 @@ export const OpeningHoursDown = ({
                             </Box>
                         );
                     })}
+                    {/* })}*/}
                 </Stack>
             </Box>
         </>

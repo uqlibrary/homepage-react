@@ -209,11 +209,11 @@ export const BookableSpacesDetailPage = ({
                 rowSpacing={4}
                 columnSpacing={4}
                 style={{ marginTop: 0, paddingTop: 0 }}
-                data-testid="library-updates-parent"
-                key="library-updates-parent"
+                // data-testid="library-updates-parent"
+                // key="library-updates-parent"
             >
                 {(() => {
-                    if (bookableSpaceGetting !== false) {
+                    if (bookableSpaceGetting !== false || weeklyHoursLoading !== false) {
                         return (
                             <Grid
                                 size={{ xs: 'auto' }}
