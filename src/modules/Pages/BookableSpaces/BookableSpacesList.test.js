@@ -2584,7 +2584,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                dates: [{ Tuesday: { date: '2026-09-22', times: { currently_open: true } } }],
+                                dates: { '2026-09-22': { currently_open: true } },
                             },
                         ],
                     },
@@ -2593,7 +2593,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                dates: [{ Tuesday: { date: '2026-09-22', times: { currently_open: false } } }],
+                                dates: { '2026-09-22': { currently_open: false } },
                             },
                         ],
                     },
@@ -2657,7 +2657,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                dates: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '17:00:00' } }],
+                                dates: { '2026-09-22': { open: '09:00:00', close: '17:00:00' } },
                             },
                         ],
                     },
@@ -2666,7 +2666,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                dates: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '11:00:00' } }],
+                                dates: { '2026-09-22': { open: '09:00:00', close: '11:00:00' } },
                             },
                         ],
                     },
@@ -2730,7 +2730,7 @@ describe('BookableSpacesList campus selection', () => {
                         departments: [
                             {
                                 name: 'Study space',
-                                dates: [{ Tuesday: { date: '2026-09-22', open: '09:00:00', close: '17:00:00' } }],
+                                dates: { '2026-09-22': { open: '09:00:00', close: '17:00:00' } },
                             },
                         ],
                     },
