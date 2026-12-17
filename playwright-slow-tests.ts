@@ -14,8 +14,9 @@ class LongestTestsReporter implements Reporter {
 
     // Runs once the entire test suite completes
     onEnd() {
+        const maxPreferredLengthMS = 5_000;
         const top25 = this.testDurations
-            .filter(t => t.duration > 5_000)
+            .filter(t => t.duration > maxPreferredLengthMS)
             .sort((a, b) => b.duration - a.duration)
             .slice(0, 25);
 
@@ -28,6 +29,10 @@ class LongestTestsReporter implements Reporter {
             const totalDuration = top25.reduce((total, item) => total + item.duration, 0);
             console.log('=======================================');
             console.log(`Total time for the ${top25.length} slowest tests: ${(totalDuration / 1000).toFixed(2)}s`);
+            console.log('=======================================\n');
+        } else {
+            console.log('=======================================');
+            console.log(`All tests under ${maxPreferredLengthMS / 1000} seconds - hurray!`);
             console.log('=======================================\n');
         }
     }
