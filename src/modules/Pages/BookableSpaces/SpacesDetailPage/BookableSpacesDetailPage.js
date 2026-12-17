@@ -193,10 +193,6 @@ export const BookableSpacesDetailPage = ({
         return restoreScrollBehavior;
     }, [spaceUuid]);
 
-    if (bookableSpaceGetting === false) {
-        console.log('BookableSpacesDetailPage loaded =', bookableSpaceGetResult?.data);
-    }
-
     return (
         <StandardPage>
             {pageAnnouncement && (
@@ -204,16 +200,9 @@ export const BookableSpacesDetailPage = ({
                     {pageAnnouncement}
                 </div>
             )}
-            <Grid
-                container
-                rowSpacing={4}
-                columnSpacing={4}
-                style={{ marginTop: 0, paddingTop: 0 }}
-                data-testid="library-updates-parent"
-                key="library-updates-parent"
-            >
+            <Grid container rowSpacing={4} columnSpacing={4} style={{ marginTop: 0, paddingTop: 0 }}>
                 {(() => {
-                    if (bookableSpaceGetting !== false) {
+                    if (bookableSpaceGetting !== false || weeklyHoursLoading !== false) {
                         return (
                             <Grid
                                 size={{ xs: 'auto' }}

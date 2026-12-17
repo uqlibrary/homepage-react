@@ -91,39 +91,60 @@ export const getFlatFacilityTypeList = facilityTypes => {
 };
 
 function formatDays(departmentData) {
-    function getDayOfWeek(date) {
-        const dayOfWeek = new Date(date).getDay();
-        return isNaN(dayOfWeek)
-            ? null
-            : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dayOfWeek];
+    function getDayLabel(date) {
+        const weekDayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+        const _newDate = new Date(date);
+        const dayOfWeek = _newDate.getDay();
+        let label = weekDayNames[dayOfWeek];
+
+        const newDate = _newDate.toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+        if (today === newDate) {
+            label = 'Today';
+        }
+        const _tomorrow = new Date();
+        _tomorrow.setDate(_tomorrow.getDate() + 1);
+        const tomorrow = _tomorrow.toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+        if (tomorrow === newDate) {
+            label = 'Tomorrow';
+        }
+        return label;
     }
 
-    let result = departmentData;
-    /* istanbul ignore else */
-    if (!!departmentData?.dates) {
-        // Filter days to include only the next 7 days starting from today
-        const filteredDays = [];
-        Object.entries(departmentData?.dates[0] || [])?.forEach(([date, details]) => {
-            filteredDays.push({
-                ...details,
-                day: date,
-            });
-        });
+    // Get today's date (start of day)
+    const today = new Date();
+    today?.setHours(0, 0, 0, 0);
 
-        // Sort by date to ensure chronological order
-        filteredDays?.sort((a, b) => new Date(a?.date) - new Date(b?.date));
+    // Calculate the end date (6 days from today)
+    const endDate = new Date(today);
+    endDate?.setDate(today?.getDate() + 6);
 
-        filteredDays?.map((d, index) => {
-            d.dayName = getDayOfWeek(d.day);
-            if (index <= 1) {
-                d.dayName = index === 0 ? 'Today' : 'Tomorrow';
+    // Filter days to include only the next 7 days starting from today
+    const filteredDays = [];
+    !!departmentData?.dates &&
+        Object.keys(departmentData.dates).length > 0 &&
+        Object.entries(departmentData.dates).map((parts, i) => {
+            const theDate = parts[0];
+            const day = parts[1];
+            const dayDate = new Date(theDate);
+            dayDate?.setHours(0, 0, 0, 0);
+
+            if (dayDate >= today && dayDate <= endDate) {
+                const newDay = {
+                    date: theDate,
+                    dayName: getDayLabel(theDate),
+                    ...day,
+                };
+                filteredDays.push(newDay);
             }
-            return d;
         });
 
-        result = filteredDays;
-    }
-    return result;
+    // Sort by date to ensure chronological order
+    filteredDays?.sort((a, b) => new Date(a?.date) - new Date(b?.date));
+
+    return filteredDays;
 }
 
 export const spaceOpeningHours = (bookableSpace, weeklyHours) => {
@@ -132,7 +153,7 @@ export const spaceOpeningHours = (bookableSpace, weeklyHours) => {
         return [];
     }
 
-    const matchingLocation = weeklyHours?.locations?.find(location => {
+    const matchingParentLibrary = weeklyHours?.locations?.find(location => {
         if (Number(location?.lid) === Number(targetId)) {
             return true;
         }
@@ -141,18 +162,23 @@ export const spaceOpeningHours = (bookableSpace, weeklyHours) => {
             department => Number(department?.lid) === Number(targetId),
         );
     });
-
-    if (!matchingLocation) {
+    if (!matchingParentLibrary) {
         return [];
     }
 
-    const matchingDepartments = (matchingLocation?.departments || /* istanbul ignore next */ []).find(
-        department =>
-            Number(department?.lid) === Number(targetId) || Number(matchingLocation?.lid) === Number(targetId),
+    const matchingDepartment = (matchingParentLibrary?.departments || /* istanbul ignore next */ []).find(
+        department => Number(department?.lid) === Number(targetId),
     );
+    if (!!matchingDepartment) {
+        return formatDays(matchingDepartment) || /* istanbul ignore next */ [];
+    }
 
-    const relevantDepartment = matchingDepartments || /* istanbul ignore next */ matchingLocation?.departments;
-    return formatDays(relevantDepartment) || []; // ?.next7days || /* istanbul ignore next */ [];
+    // _if_ the department doesn't match, we do have what should be matching details on the Parent Library itself
+    // (I don't think this should ever happen in practice - the spaces data is supposed to supply the department id)
+    delete matchingParentLibrary.departments;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+    const formattedLibrary = { dates: { [today]: matchingParentLibrary } };
+    return formatDays(formattedLibrary) || /* istanbul ignore next */ [];
 };
 
 export const getSpaceOpenStatus = (bookableSpace, weeklyHours) => {
@@ -163,7 +189,7 @@ export const getSpaceOpenStatus = (bookableSpace, weeklyHours) => {
 
     const today = days[0];
 
-    const status = today?.times?.status;
+    const status = today?.status;
     if (status === 'closed') {
         return 'closed';
     }
@@ -195,7 +221,7 @@ export const getSpaceOpenStatus = (bookableSpace, weeklyHours) => {
         return 'open';
     }
 
-    const rawFlag = today?.times?.currently_open ?? today?.currently_open;
+    const rawFlag = today?.currently_open;
     if (typeof rawFlag === 'boolean') {
         return rawFlag ? 'open' : 'closed';
     }
