@@ -450,7 +450,7 @@ test.describe('Spaces Admin - edit group dialog', () => {
             await groupEditButton.click();
             await expect(dialogMessage).toBeVisible();
             await expect(dialogMessage).not.toContainText(
-                /This facility group's child types will be removed from \d+ Spaces?/, 
+                /This facility group's child types will be removed from \d+ Spaces?/,
             );
             await expect(dialogMessage).toContainText(warningUnused);
             await cancelButton.click();
@@ -912,38 +912,6 @@ test.describe('Spaces Admin - adding new facility types', () => {
             ),
         ).toBeVisible();
     });
-    test.skip('can drag and drop to update facility type group order', async ({ page, context }) => {
-        await setTestDataCookie(context, page);
-
-        // we are going to drag entry #2
-        const originElement = await page.getByTestId('spaces-dragLandingAarea').locator('li:nth-of-type(2)');
-        // onto entry #5
-        const destinationElement = await page.getByTestId('spaces-dragLandingAarea').locator('li:nth-of-type(5)');
-
-        await originElement.hover();
-        await page.mouse.down();
-        const box = (await destinationElement.boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await destinationElement.hover();
-        await page.mouse.up();
-
-        await assertToastHasMessage(page, 'Facility group order updated');
-
-        const expectedValues = [
-            { facility_type_group_id: 1, facility_type_group_order: 1 }, // space/room type
-            { facility_type_group_id: 2, facility_type_group_order: 2 }, // on this floor
-            { facility_type_group_id: 4, facility_type_group_order: 3 }, // lighting
-            { facility_type_group_id: 5, facility_type_group_order: 4 }, // noise
-            { facility_type_group_id: 8, facility_type_group_order: 5 }, // edia - has moved
-            { facility_type_group_id: 9, facility_type_group_order: 6 }, // unused
-            { facility_type_group_id: 6, facility_type_group_order: 7 }, // room features
-            { facility_type_group_id: 3, facility_type_group_order: 8 }, // space features
-            { facility_type_group_id: 7, facility_type_group_order: 9 }, // unused
-        ];
-        // await page.waitForTimeout(1000000);
-
-        await assertExpectedDataSentToServer(page, expectedValues);
-    });
 });
 test.describe('Spaces Admin - other pages', () => {
     test('can save new group when none current', async ({ page }) => {
@@ -1027,26 +995,5 @@ test.describe('Spaces Admin - api error handling', () => {
         await expect(page.getByTestId('admin-spaces-page-title').getByText(/Manage Facility types/)).toBeVisible();
 
         await expect(page.getByTestId('apiError').getByText(/Something went wrong/)).toBeVisible();
-    });
-    test.skip('drag and drop api 500', async ({ page }) => {
-        await page.goto('/admin/spaces/manage/facilitytypes?user=libSpaces&responseType=reorderError');
-
-        // we are going to drag entry #2
-        const draggableFacilityGroup = page.getByTestId('spaces-dragLandingAarea').locator('li:nth-of-type(2)');
-        await expect(draggableFacilityGroup).toBeVisible();
-        const draggableDestination = page.getByTestId('spaces-dragLandingAarea');
-        await expect(draggableDestination).toBeVisible();
-
-        await draggableFacilityGroup.hover();
-        await page.mouse.down();
-        const box = (await draggableDestination.boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); // drag it to a spot on the screen that definitely isn't the same spot
-        await draggableDestination.hover();
-        await page.mouse.up();
-
-        await assertErrorPopupAppears(
-            page,
-            '[BSMF-012] Sorry, an error occurred - Updating the Facility group order failed. The admins have been informed.',
-        );
     });
 });

@@ -727,22 +727,6 @@ export const BookableSpacesManageSpaces = ({
         });
     }
 
-    // function getSpaceUnavailabilityStatus(bookableSpace) {
-    //     const outageStatuses = (bookableSpace?.space_outages || []).map(spaceOutage => {
-    //         const outageStatus = getSpaceOutageStatus(spaceOutage);
-    //         return outageStatus;
-    //     });
-    //
-    //     if (outageStatuses.includes('Current')) {
-    //         return 'Current';
-    //     }
-    //     if (outageStatuses.includes('Upcoming')) {
-    //         return 'Upcoming';
-    //     }
-    //
-    //     return null;
-    // }
-
     const getColumnBackgroundColor = ii => (ii % 2 === 0 ? backgroundColorColumn : '#fff');
 
     const handleChangePage = (event, newPageNum) => {

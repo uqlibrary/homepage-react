@@ -40,16 +40,13 @@ export const OpeningHoursDown = ({
         return ''; // we don't get the building opening hours for this location
     }
 
-    console.log('spaceOpeningHours from OpeningHoursDown');
     const openingHoursList = spaceOpeningHours(bookableSpace, weeklyHours);
-    console.log('OpeningHoursDown openingHoursList=', openingHoursList);
 
     if (!openingHoursList || openingHoursList?.length === 0) {
         return ''; // no opening hours
     }
 
     const displayList = showShortList ? openingHoursList?.slice(0, 2) : openingHoursList;
-    console.log('OpeningHoursDown displayList=', displayList);
     return (
         <>
             <Box>
@@ -62,7 +59,6 @@ export const OpeningHoursDown = ({
                     {displayList?.map((d, i) => {
                         const isToday = d?.dayName === 'Today';
                         const colorByDay = isToday ? theme.palette.primary.main : theme.palette.designSystem.bodyCopy;
-                        console.log('OpeningHoursDown dates ', i, d);
                         return (
                             <Box
                                 key={i}
