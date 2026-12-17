@@ -337,7 +337,6 @@ describe('spaces helpers', () => {
         ]);
 
         const today = new Date();
-        // const dayName = today.toLocaleDateString('en-US', { weekday: 'long' });
         const hours = {
             locations: [
                 {
@@ -372,6 +371,7 @@ describe('spaces helpers', () => {
 
         expect(serialiseJourneyUrl({ view: 'details', spaceId: 99 })).toBe('/spaces/detail/99');
     });
+
     it('exercises the remaining helper branches for floor names, facility maps, and lifecycle guards', () => {
         expect(getFriendlyFloorName({ space_floor_name: 'Level 4' })).toBe('Level 4');
         expect(getFriendlyFloorName({ space_floor_name: '4', space_is_ground_floor: false })).toBe('Level 4');
@@ -440,7 +440,7 @@ describe('spaces helpers', () => {
         const formatTime = date =>
             `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:00`;
         const buildOpenHours = ({
-            lid = 77,
+            departmentId = 77,
             dateOffset = 0,
             status = null,
             currentlyOpen = null,
@@ -449,7 +449,6 @@ describe('spaces helpers', () => {
         }) => {
             const day = new Date(fixedNow);
             day.setDate(day.getDate() + dateOffset);
-            // const dayName = day.toLocaleDateString('en-US', { weekday: 'long' });
             const payload = {
                 ...(open ? { open } : {}),
                 ...(close ? { close } : {}),
@@ -463,8 +462,8 @@ describe('spaces helpers', () => {
             return {
                 locations: [
                     {
-                        lid,
-                        departments: [{ lid, dates: { [formatDateYYYYMMDD(day)]: payload } }],
+                        lid: departmentId * 10, // make it different from dept lid (because it always will be!), but still predicatable
+                        departments: [{ lid: departmentId, dates: { [formatDateYYYYMMDD(day)]: payload } }],
                     },
                 ],
             };
@@ -480,13 +479,13 @@ describe('spaces helpers', () => {
             expect(
                 spaceOpeningHours(
                     { space_opening_hours_id: 88 },
-                    buildOpenHours({ lid: 77, open: '09:00:00', close: '17:00:00' }),
+                    buildOpenHours({ departmentId: 77, open: '09:00:00', close: '17:00:00' }),
                 ).length,
             ).toBe(0);
             expect(
                 spaceOpeningHours(
                     { space_opening_hours_id: null },
-                    buildOpenHours({ lid: 77, open: '09:00:00', close: '17:00:00' }),
+                    buildOpenHours({ departmentId: 77, open: '09:00:00', close: '17:00:00' }),
                 ).length,
             ).toBe(0);
 
@@ -495,12 +494,8 @@ describe('spaces helpers', () => {
             openTime.setHours(now.getHours() - 1, now.getMinutes(), 0, 0);
             const closeTime = new Date(now);
             closeTime.setHours(now.getHours() + 2, now.getMinutes(), 0, 0);
-            expect(
-                getSpaceOpenStatus(
-                    { space_opening_hours_id: 77 },
-                    buildOpenHours({ open: formatTime(openTime), close: formatTime(closeTime) }),
-                ),
-            ).toBe('open');
+            const weeklyHours = buildOpenHours({ open: formatTime(openTime), close: formatTime(closeTime) });
+            expect(getSpaceOpenStatus({ space_opening_hours_id: 77 }, weeklyHours)).toBe('open');
 
             const closingSoonOpen = new Date(now);
             closingSoonOpen.setHours(now.getHours() - 2, now.getMinutes(), 0, 0);
@@ -789,11 +784,6 @@ describe('spaces helpers', () => {
 
     it('exercises filterNext7Days with unsorted input dates', () => {
         // filterNext7Days should sort dates - test with unsorted input
-        const formatDateYYYYMMDD = date => {
-            const pad = value => String(value).padStart(2, '0');
-            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-        };
-
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const day3 = new Date(today);
@@ -849,33 +839,6 @@ describe('spaces helpers', () => {
         expect(Array.isArray(result)).toBe(true);
     });
 
-    // it('exercises convertWeeksToDays with multiple dates containing various days', () => {
-    //     // Test with multiple dates, each with different day keys
-    //     const pad = value => String(value).padStart(2, '0');
-    //     const formatDateYYYYMMDD = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-    //
-    //     const today = new Date();
-    //     today.setHours(0, 0, 0, 0);
-    //     const future = new Date(today);
-    //     future.setDate(today.getDate() + 7);
-    //
-    //     const multiWeekDept = {
-    //         lid: 66,
-    //         dates: {
-    //             [formatDateYYYYMMDD(today)]: { status: 'open' },
-    //             [formatDateYYYYMMDD(future)]: { status: 'closed' },
-    //         },
-    //     };
-    //
-    //     const result = spaceOpeningHours(
-    //         { space_opening_hours_id: 66 },
-    //         { locations: [{ departments: [multiWeekDept] }] },
-    //     );
-    //
-    //     expect(result).toBeDefined();
-    //     expect(Array.isArray(result)).toBe(true);
-    // });
-
     it('exercises spaceOpeningHours department filtering with matching location id', () => {
         // Test when matching occurs at location level, not department level
         const today = new Date();
@@ -903,7 +866,7 @@ describe('spaces helpers', () => {
     });
 
     it('exercises spaceOpeningHours with location departments null/undefined', () => {
-        // Test defensive programming: location.departments might be falsy
+        // use the parent library when no departments
         const result = spaceOpeningHours(
             { space_opening_hours_id: 300 },
             {
@@ -916,15 +879,11 @@ describe('spaces helpers', () => {
             },
         );
 
-        expect(result).toEqual([]);
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+        expect(result).toEqual([{ date: today, dayName: 'Today', lid: 300 }]);
     });
 
     it('exercises getDayOfWeek & formatDays', () => {
-        const formatDateYYYYMMDD = date => {
-            const pad = value => String(value).padStart(2, '0');
-            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-        };
-
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const tomorrow = new Date(today);
@@ -937,7 +896,6 @@ describe('spaces helpers', () => {
             dates: {
                 [formatDateYYYYMMDD(today)]: { status: 'open' },
                 [formatDateYYYYMMDD(tomorrow)]: { status: 'open' },
-                // ['2099-01-01']: { status: 'open' },
                 [formatDateYYYYMMDD(dayAfterTomorrow)]: { status: 'open' },
             },
         };
@@ -958,7 +916,7 @@ describe('spaces helpers', () => {
         if (result.length >= 3) {
             expect(result[2].dayName).not.toBe('Today');
             expect(result[2].dayName).not.toBe('Tomorrow');
-            expect(result[2].dayName.length).toBeGreaterThan(0);
+            expect(result[2].dayName.length).toBeGreaterThan(0); // whatever the current next day is
         }
     });
 
@@ -1033,11 +991,6 @@ describe('spaces helpers', () => {
 
     it('exercises convertWeeksToDays with missing optional day keys', () => {
         // Test when week object has only some day keys (not all 7)
-        const formatDateYYYYMMDD = date => {
-            const pad = value => String(value).padStart(2, '0');
-            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-        };
-
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const tomorrow = new Date(today);
@@ -1300,14 +1253,8 @@ describe('spaces helpers', () => {
                         lid: 999,
                         departments: [
                             { lid: 111, dates: { [formatDateYYYYMMDD(today)]: { status: 'open' } } },
-                            {
-                                lid: 300,
-                                dates: { [formatDateYYYYMMDD(today)]: { status: 'open' } },
-                            }, // Matches!
-                            {
-                                lid: 222,
-                                dates: { [formatDateYYYYMMDD(today)]: { status: 'open' } },
-                            },
+                            { lid: 300, dates: { [formatDateYYYYMMDD(today)]: { status: 'open' } } }, // Matches!
+                            { lid: 222, dates: { [formatDateYYYYMMDD(today)]: { status: 'open' } } },
                         ],
                     },
                 ],
@@ -1315,7 +1262,7 @@ describe('spaces helpers', () => {
         );
         expect(multiDepts).toBeDefined();
 
-        // Case 5: Multiple locations - only one matches
+        // Case 5: Multiple libraries, no matching department - match on library id
         const multiLocs = spaceOpeningHours(
             { space_opening_hours_id: 400 },
             {
@@ -1324,6 +1271,10 @@ describe('spaces helpers', () => {
                     {
                         lid: 400,
                         departments: [{ lid: 999, dates: { [formatDateYYYYMMDD(today)]: { status: 'open' } } }],
+                        open: '00:00:00',
+                        close: '24:00:00',
+                        rendered: '24 Hours',
+                        status: 'open',
                     }, // Matches!
                     { lid: 222, departments: [] },
                 ],
@@ -1334,11 +1285,6 @@ describe('spaces helpers', () => {
 
     it('exhaustively exercises convertWeeksToDays with ALL day keys', () => {
         // Test with ALL 7 days present
-        const formatDateYYYYMMDD = date => {
-            const pad = value => String(value).padStart(2, '0');
-            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-        };
-
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const dates = Array.from({ length: 7 }, (_, i) => {
@@ -1409,9 +1355,9 @@ describe('spaces helpers', () => {
         expect(Array.isArray(boundary)).toBe(true);
 
         // Test with unsorted dates (not in chronological order)
-        const friday = formatDateYYYYMMDD(new Date(today.getTime() + 345600000));
-        const monday = formatDateYYYYMMDD(today);
-        const wednesday = formatDateYYYYMMDD(new Date(today.getTime() + 172800000));
+        const today1 = formatDateYYYYMMDD(today);
+        const todayPlus2Days = formatDateYYYYMMDD(new Date(today.getTime() + 172800000));
+        const todayPlus4Days = formatDateYYYYMMDD(new Date(today.getTime() + 345600000));
         const unsorted = spaceOpeningHours(
             { space_opening_hours_id: 89 },
             {
@@ -1421,9 +1367,9 @@ describe('spaces helpers', () => {
                             {
                                 lid: 89,
                                 dates: {
-                                    [friday]: { status: 'open' },
-                                    [monday]: { status: 'open' },
-                                    [wednesday]: { status: 'open' },
+                                    [todayPlus4Days]: { status: 'open' },
+                                    [today1]: { status: 'open' },
+                                    [todayPlus2Days]: { status: 'open' },
                                 },
                             },
                         ],
