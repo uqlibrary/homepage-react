@@ -94,16 +94,9 @@ export default {
                     "opening_hours": "12:00pm - 5:00pm"
                 },
                 "2025-08-31": {
-                    "status": "open",
-                    "hours": [{
-                        "from": "12pm",
-                        "to": "5pm"
-                    }],
+                    "status": "closed",
                     "currently_open": false,
-                    "rendered": "12pm - 5pm",
-                    "open": "12:00:00",
-                    "close": "17:00:00",
-                    "opening_hours": "12:00pm - 5:00pm"
+                    "rendered": "Closed"
                 },
                 "2025-09-01": {
                     "status": "open",
