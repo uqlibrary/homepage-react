@@ -79,8 +79,8 @@ describe('OpeningHoursDown', () => {
 
     it('renders the short list of opening hours, highlighting today', () => {
         spaceOpeningHours.mockReturnValue([
-            { dayName: 'Today', rendered: '9:00am–5:00pm' },
-            { dayName: 'Tomorrow', rendered: '9:00am–5:00pm' },
+            { dayName: 'Today', rendered: '8:00am - 6:00pm' },
+            { dayName: 'Tomorrow', rendered: '12:00pm - 4:00pm' },
             { dayName: 'Saturday', rendered: 'Closed' },
         ]);
 
@@ -98,6 +98,8 @@ describe('OpeningHoursDown', () => {
         expect(screen.getByText('Today')).toBeInTheDocument();
         expect(screen.getByText('Tomorrow')).toBeInTheDocument();
         expect(screen.queryByText('Saturday')).not.toBeInTheDocument();
+        expect(screen.queryByText('8am - 6pm')).toBeInTheDocument(); // has removed the ":00" from the api rendered string
+        expect(screen.queryByText('12pm - 4pm')).toBeInTheDocument();
     });
 
     it('renders the full list when showShortList is false', () => {
