@@ -84,26 +84,19 @@ export default {
                 "2025-08-30": {
                     "status": "open",
                     "hours": [{
-                        "from": "12pm",
-                        "to": "5pm"
+                        "from": "12:00pm",
+                        "to": "5:00pm"
                     }],
                     "currently_open": false,
-                    "rendered": "12pm - 5pm",
+                    "rendered": "12:00pm - 5:00pm",
                     "open": "12:00:00",
                     "close": "17:00:00",
                     "opening_hours": "12:00pm - 5:00pm"
                 },
                 "2025-08-31": {
-                    "status": "open",
-                    "hours": [{
-                        "from": "12pm",
-                        "to": "5pm"
-                    }],
+                    "status": "closed",
                     "currently_open": false,
-                    "rendered": "12pm - 5pm",
-                    "open": "12:00:00",
-                    "close": "17:00:00",
-                    "opening_hours": "12:00pm - 5:00pm"
+                    "rendered": "Closed"
                 },
                 "2025-09-01": {
                     "status": "open",
@@ -157,13 +150,13 @@ export default {
                     "status": "open",
                     "hours": [{
                         "from": "7:30am",
-                        "to": "7:30pm"
+                        "to": "5:00pm"
                     }],
                     "currently_open": true,
-                    "rendered": "7:30am - 7:30pm",
+                    "rendered": "7:30am - 5:00pm",
                     "open": "07:30:00",
                     "close": "19:30:00",
-                    "opening_hours": "7:30am - 7:30pm"
+                    "opening_hours": "7:30am - 5:00pm",
                 },
                 "2025-09-06": {
                     "status": "open",
@@ -786,62 +779,63 @@ export default {
                     "2025-08-25": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm", // times so it will always be closed for test
-                            "to": "10:30pm"
+                            "comment": "tight dates so tests can always compare the times and say 'should be closed'",
+                            "from": "10:00pm", // times so it will always be closed for test
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-08-26": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-08-27": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-08-28": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-08-29": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-08-30": {
                         "status": "closed",
@@ -856,62 +850,62 @@ export default {
                     "2025-09-01": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-09-02": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-09-03": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-09-04": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-09-05": {
                         "status": "open",
                         "hours": [{
-                            "from": "10:15pm",
-                            "to": "10:30pm"
+                            "from": "10:00pm",
+                            "to": "10:10pm"
                         }],
                         "currently_open": false,
-                        "rendered": "10:15pm - 10:30pm",
+                        "rendered": "10:00pm - 10:10pm",
                         "open": "22:15:00",
                         "close": "22:30:00",
-                        "opening_hours": "10:15pm - 10:30pm"
+                        "opening_hours": "10:00pm - 10:10pm"
                     },
                     "2025-09-06": {
                         "status": "closed",
@@ -931,8 +925,8 @@ export default {
             "status": "open",
             "hours": [
                 {
-                    "from": "10:15pm",
-                    "to": "10:30pm"
+                    "from": "10:00pm",
+                    "to": "10:10pm"
                 }
             ]
         },

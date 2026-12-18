@@ -84,7 +84,7 @@ export const OpeningHoursDown = ({
                                     {d?.dayName}
                                 </Typography>
                                 <Typography variant="body2" sx={{ fontWeight: isToday ? 600 : 400, color: colorByDay }}>
-                                    {d?.rendered}
+                                    {d?.rendered?.replace(/:00/g, '')}
                                 </Typography>
                             </Box>
                         );

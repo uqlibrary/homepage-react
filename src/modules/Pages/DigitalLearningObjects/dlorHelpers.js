@@ -52,8 +52,8 @@ export const isPreviewableUrl = testUrlIn => {
 export const validFileSizeUnits = ['KB', 'MB', 'GB', 'TB', 'PB'];
 
 export function convertFileSizeToKb(fileSize, units) {
-    const size = parseFloat(fileSize);
-    const unit = units.toUpperCase();
+    const size = !!fileSize && parseFloat(fileSize);
+    const unit = units?.toUpperCase();
 
     let sizeInKb;
     switch (unit) {
