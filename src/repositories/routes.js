@@ -361,8 +361,8 @@ export const SPACES_CAMPUS_OUTAGES_API = ({ campusId }) => ({ apiUrl: `bookable_
 
 export const WEEKLYHOURS_API = () => {
     return {
-        apiUrl: 'library_hours/week',
-        options: { params: { weeks: 2, ts: `${new Date().getTime()}` } },
+        apiUrl: 'library_hours/weeks',
+        options: { params: { weeks: 1, ts: `${new Date().getTime()}` } },
     };
 };
 

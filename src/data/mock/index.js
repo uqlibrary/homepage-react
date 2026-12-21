@@ -1,6 +1,5 @@
 /* eslint-disable */
 import { api, SESSION_COOKIE_NAME, SESSION_USER_GROUP_COOKIE_NAME, sessionApi } from 'config';
-import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import Cookies from 'js-cookie';
 import * as routes from 'repositories/routes';
@@ -73,7 +72,6 @@ import test_tag_assets_report_assets from './data/records/testAndTag/test_tag_as
 import test_tag_assets_mine from './data/records/testAndTag/test_tag_assets_mine';
 import test_tag_user_list from './data/records/testAndTag/test_tag_user_list';
 import test_tag_team_list_uql from './data/records/testAndTag/test_tag_team_list_uql';
-import test_tag_team_list_pf from './data/records/testAndTag/test_tag_team_list_pf';
 import test_tag_printer_templates_uql from './data/records/testAndTag/test_tag_printer_templates_uql';
 
 import dlor_all from './data/records/dlor/dlor_all';
@@ -2477,55 +2475,35 @@ function filterExamPaperListByPattern(data, pattern) {
 }
 
 function resetWeeklyHourDatesToBeCurrent(data) {
-    const timezone = 'Australia/Brisbane';
+    try {
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+        const todayWeekday = new Date(`${today}T00:00:00Z`).getUTCDay();
 
-    const now = new Date();
-    const dateString = now.toLocaleString('en-US', { timeZone: timezone });
-    const currentDate = new Date(dateString);
+        const updatedData = JSON.parse(JSON.stringify(data)); // don't mutate original
 
-    const currentDayOfWeek = currentDate.getDay();
+        // rewrite the keys, which are dates, to be current dates - only extract 7 days worth from the dozen provided, matching weekdays (eg, monday to monday)
+        updatedData.locations.forEach(location => {
+            location.departments?.forEach(department => {
+                const entries = Object.entries(department.dates).sort(([a], [b]) => a.localeCompare(b));
 
-    const startOfWeek = new Date(currentDate);
-    const daysFromMonday = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1;
-    startOfWeek.setDate(currentDate.getDate() - daysFromMonday);
+                const start = entries.findIndex(([key]) => new Date(`${key}T00:00:00Z`).getUTCDay() === todayWeekday);
+                if (start === -1) {
+                    department.dates = {};
+                    return;
+                }
 
-    const dayOffsets = {
-        Monday: 0,
-        Tuesday: 1,
-        Wednesday: 2,
-        Thursday: 3,
-        Friday: 4,
-        Saturday: 5,
-        Sunday: 6,
-    };
-
-    function formatDate(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    }
-
-    function getDateForDay(dayName, weekOffset = 0) {
-        const date = new Date(startOfWeek);
-        const dayOffset = dayOffsets[dayName];
-        date.setDate(startOfWeek.getDate() + dayOffset + weekOffset * 7);
-        return formatDate(date);
-    }
-
-    const updatedData = JSON.parse(JSON.stringify(data)); // don't mutate original
-
-    updatedData.locations.forEach(location => {
-        location.departments?.forEach(department => {
-            department.weeks?.forEach((week, weekIndex) => {
-                Object.keys(week).forEach(dayName => {
-                    if (week[dayName].date) {
-                        week[dayName].date = getDateForDay(dayName, weekIndex);
-                    }
+                const newDates = {};
+                entries.slice(start, start + 7).forEach(([, value], dateOffset) => {
+                    const d = new Date(`${today}T00:00:00Z`);
+                    d.setUTCDate(d.getUTCDate() + dateOffset);
+                    newDates[d.toISOString().slice(0, 10)] = value;
                 });
+                department.dates = newDates;
             });
         });
-    });
 
-    return updatedData;
+        return updatedData;
+    } catch (e) {
+        console.log('ERROR ', e);
+    }
 }

@@ -481,20 +481,6 @@ export const BookableSpacesManageSpaces = ({
     campusListLoading,
     campusListError,
 }) => {
-    /* istanbul ignore next */ console.log(
-        'TOP bookableSpacesRoomList',
-        bookableSpacesRoomListLoading,
-        bookableSpacesRoomListError,
-        bookableSpacesRoomList,
-    );
-    /* istanbul ignore next */ console.log('TOP weeklyHours', weeklyHoursLoading, weeklyHoursError, weeklyHours);
-    /* istanbul ignore next */ console.log(
-        'TOP facilityTypeList',
-        facilityTypeListLoading,
-        facilityTypeListError,
-        facilityTypeList,
-    );
-
     const { account } = useAccountContext();
     const [savingProgressShown, showSavingProgress] = useState(false);
 
@@ -503,7 +489,6 @@ export const BookableSpacesManageSpaces = ({
 
     const [displayedRows, setDisplayedRows2] = useState([]);
     const setDisplayedRows = rows => {
-        /* istanbul ignore next */ console.log('setDisplayedRows', rows);
         setDisplayedRows2(rows);
     };
 
@@ -545,7 +530,6 @@ export const BookableSpacesManageSpaces = ({
         { filterType: 'campus', filterValue: CAMPUS_ID_UNSELECTED },
     ]);
     const setAvailableFilters = availableFilters => {
-        /* istanbul ignore next */ console.log('setAvailableFilters', availableFilters);
         setAvailableFilters2(availableFilters);
     };
     const resetAvailableFilters = (filterTypeName, filterTypeValue) => {
@@ -685,7 +669,6 @@ export const BookableSpacesManageSpaces = ({
     ]);
 
     const resetDisplayedRows = latestUpdate => {
-        /* istanbul ignore next */ console.log('resetDisplayedRows latestUpdate=', latestUpdate);
         // if we have just set data to UseState, they aren't available yet - weird! :(
         const usedFilters = latestUpdate?.location ? latestUpdate?.location : selectedFilters;
         const usedSortType = latestUpdate?.sortingType || sortType;
@@ -727,11 +710,9 @@ export const BookableSpacesManageSpaces = ({
         setDisplayedRows(displayedRowsLocal);
     };
     const resetSelectedFilters = (filterTypeName, filterTypeValue) => {
-        /* istanbul ignore next */ console.log('resetSelectedFilters', filterTypeName, filterTypeValue);
         const newFilterTypes = getNextSelectedFilters(selectedFilters, filterTypeName, filterTypeValue);
         setSelectedFilters(newFilterTypes);
         setPageNum(0);
-        /* istanbul ignore next */ console.log('resetSelectedFilters newFilterTypes=', newFilterTypes);
 
         // show-hide Spaces according to selected filters
 
@@ -746,26 +727,9 @@ export const BookableSpacesManageSpaces = ({
         });
     }
 
-    // function getSpaceUnavailabilityStatus(bookableSpace) {
-    //     const outageStatuses = (bookableSpace?.space_outages || []).map(spaceOutage => {
-    //         const outageStatus = getSpaceOutageStatus(spaceOutage);
-    //         return outageStatus;
-    //     });
-    //
-    //     if (outageStatuses.includes('Current')) {
-    //         return 'Current';
-    //     }
-    //     if (outageStatuses.includes('Upcoming')) {
-    //         return 'Upcoming';
-    //     }
-    //
-    //     return null;
-    // }
-
     const getColumnBackgroundColor = ii => (ii % 2 === 0 ? backgroundColorColumn : '#fff');
 
     const handleChangePage = (event, newPageNum) => {
-        /* istanbul ignore next */ console.log('handleChangePage', newPageNum, event);
         setPageNum(newPageNum);
         resetDisplayedRows({ pagination: newPageNum });
     };
@@ -873,7 +837,6 @@ export const BookableSpacesManageSpaces = ({
     };
 
     const selectFilter = prop => e => {
-        /* istanbul ignore next */ console.log('selectFilter', prop, e);
         const filterValue = getFilterValue(e);
         resetSelectedFilters(prop, filterValue);
     };

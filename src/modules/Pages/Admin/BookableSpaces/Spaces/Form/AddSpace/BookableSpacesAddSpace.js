@@ -45,39 +45,11 @@ export const BookableSpacesAddSpace = ({
     spaceNoteAdding,
     spaceNoteAddError,
 }) => {
-    console.log(
-        'addBookableSpaceLocation',
-        bookableSpacesRoomAdding,
-        bookableSpacesRoomAddError,
-        bookableSpacesRoomAddResult,
-    );
-    console.log('BookableSpacesAddSpace campusList', campusListLoading, campusListError, campusList);
-    console.log(
-        'BookableSpacesAddSpace xspacesRoomList',
-        bookableSpacesRoomListLoading,
-        bookableSpacesRoomListError,
-        bookableSpacesRoomList,
-    );
-    console.log('BookableSpacesAddSpace weeklyHours', weeklyHoursLoading, weeklyHoursError, weeklyHours);
-    console.log(
-        'BookableSpacesAddSpace archibusTree',
-        bookableSpacesArchibusTreeLoading,
-        bookableSpacesArchibusTreeError,
-        bookableSpacesArchibusTree,
-    );
-    console.log(
-        'BookableSpacesAddSpace facilityTypeList',
-        facilityTypeListLoading,
-        facilityTypeListError,
-        facilityTypeList,
-    );
-
     const { account } = useAccountContext();
     const [cookies, setCookie] = useCookies();
 
     const [formValues, setFormValues2] = useState([]);
     const setFormValues = newValues => {
-        console.log('BookableSpacesAddSpace setFormValues', newValues);
         setFormValues2(newValues);
     };
 
@@ -91,16 +63,8 @@ export const BookableSpacesAddSpace = ({
     }, []);
 
     useEffect(() => {
-        console.log(
-            'useEffect campusList',
-            campusListLoading,
-            campusListError,
-            campusList,
-            'bookableSpacesRoomListReducer',
-        );
         if (campusListLoading === null && campusListError === null && campusList === null) {
             actions.loadBookableSpaceCampusChildren(); // get list of campuses, buildings and floors
-            console.log('should start bookableSpacesRoomListReducer');
             actions.loadAllBookableSpacesRooms({ includeDrafts: true }); // get list of Spaces
             actions.loadWeeklyHours(); // get weeklyHours for each library from springshare
             actions.loadAllFacilityTypes(); // get list of facility types
@@ -127,12 +91,6 @@ export const BookableSpacesAddSpace = ({
     }, [campusList, campusListError, campusListLoading]);
 
     useEffect(() => {
-        console.log(
-            'mostRecentSpace bookableSpacesRoomList',
-            bookableSpacesRoomListLoading,
-            bookableSpacesRoomListError,
-            bookableSpacesRoomList,
-        );
         if (
             bookableSpacesRoomListLoading === false &&
             bookableSpacesRoomListError === false &&
@@ -147,7 +105,6 @@ export const BookableSpacesAddSpace = ({
                         return prev;
                     }
                 });
-            console.log('_mostRecentSpace', _mostRecentSpace);
             const newValues = {
                 ['campus_id']: _mostRecentSpace?.space_campus_id,
                 ['library_id']: _mostRecentSpace?.space_library_id,
@@ -160,7 +117,6 @@ export const BookableSpacesAddSpace = ({
                 ['space_capacity']: 0, // default value
                 ['space_draftmode']: false,
             };
-            console.log('set form values 0', newValues);
             setFormValues(newValues);
         }
     }, [bookableSpacesRoomListLoading, bookableSpacesRoomListError, bookableSpacesRoomList]);
@@ -173,7 +129,6 @@ export const BookableSpacesAddSpace = ({
     }, [weeklyHoursLoading, weeklyHoursError, weeklyHours]);
 
     const createNewSpace = valuesToSend => {
-        console.log('createNewSpace valuesToSend=', valuesToSend);
         /* istanbul ignore next */
         const cypressTestCookie = cookies.hasOwnProperty('CYPRESS_TEST_DATA') ? cookies.CYPRESS_TEST_DATA : null;
         /* istanbul ignore next */
@@ -232,7 +187,6 @@ export const BookableSpacesAddSpace = ({
             </SpacesAdminPage>
         );
     } else {
-        console.log('currentCampusList=', currentCampusList);
         return (
             <>
                 <EditSpaceForm
