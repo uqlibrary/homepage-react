@@ -21,6 +21,7 @@ export const OpeningHoursDown = ({
     const theme = useTheme();
 
     const spaceId = bookableSpace?.space_id;
+    const libraryName = bookableSpace?.space_library_name;
 
     if (weeklyHoursLoading === true) {
         return null;
@@ -50,9 +51,11 @@ export const OpeningHoursDown = ({
         <>
             <Box>
                 <StyledHeadingTypography component="h4" variant="body2" sx={{ mb: 1 }}>
-                    {bookableSpace?.space_library_name} opening hours
+                    {libraryName} opening hours
                 </StyledHeadingTypography>
-                <Stack spacing={0} data-testid={`space-${bookableSpace?.space_id}-openingHours`}>
+                <Stack spacing={0} data-testid={`space-${spaceId}-openingHours`}>
+                    {/* {Object.entries(displayList.dates).map((parts, i) => {*/}
+                    {/*    const d = parts[1];*/}
                     {displayList?.map((d, i) => {
                         const isToday = d?.dayName === 'Today';
                         const colorByDay = isToday ? theme.palette.primary.main : theme.palette.designSystem.bodyCopy;
@@ -76,16 +79,17 @@ export const OpeningHoursDown = ({
                                 <Typography
                                     variant="body2"
                                     sx={{ fontWeight: isToday ? 700 : 400, color: colorByDay }}
-                                    data-testid={`space-${bookableSpace?.space_id}-openingHours-${i}`}
+                                    data-testid={`space-${spaceId}-openingHours-${i}`}
                                 >
                                     {d?.dayName}
                                 </Typography>
                                 <Typography variant="body2" sx={{ fontWeight: isToday ? 600 : 400, color: colorByDay }}>
-                                    {d?.rendered}
+                                    {d?.rendered?.replace(/:00/g, '')}
                                 </Typography>
                             </Box>
                         );
                     })}
+                    {/* })}*/}
                 </Stack>
             </Box>
         </>

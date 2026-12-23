@@ -208,8 +208,8 @@ describe('Backend routes method', () => {
         const MockDate = require('mockdate');
         MockDate.set('2020-01-01T00:00:00.000Z', 10);
         expect(routes.WEEKLYHOURS_API()).toEqual({
-            apiUrl: 'library_hours/week',
-            options: { params: { weeks: 2, ts: '1577836800000' } },
+            apiUrl: 'library_hours/weeks',
+            options: { params: { weeks: 1, ts: '1577836800000' } },
         });
         MockDate.reset();
     });

@@ -141,27 +141,8 @@ export const BookableSpacesManageSpaceTypes = ({
     campusListLoading,
     campusListError,
 }) => {
-    console.log(
-        'TOP bookableSpacesRoomList',
-        bookableSpacesRoomListLoading,
-        bookableSpacesRoomListError,
-        bookableSpacesRoomList,
-    );
-    console.log('TOP weeklyHours', weeklyHoursLoading, weeklyHoursError, weeklyHours);
-    console.log('TOP facilityTypeList', facilityTypeListLoading, facilityTypeListError, facilityTypeList);
-
-    // const [displayedRows, setDisplayedRows2] = useState([]);
-    // const setDisplayedRows = rows => {
-    //     console.log('setDisplayedRows', rows);
-    //     setDisplayedRows2(rows);
-    // };
-
     const [cookies, setCookie] = useCookies();
 
-    const paginatorCookieName = 'spaces-list-paginator';
-    // const [rowsPerPage, setRowsPerPage] = React.useState(
-    //     Number(cookies?.[paginatorCookieName] ?? 5),
-    // );
     const rowsPerPage = getRowsPerPage(cookies);
     // const [pageNum, setPageNum] = React.useState(0);
     const pageNum = 0;
@@ -317,9 +298,6 @@ export const BookableSpacesManageSpaceTypes = ({
             return;
         }
 
-        console.log('Delete space type confirmed', {
-            spaceTypeId: deleteCandidate.spaceTypeId,
-        });
         actions
             .deleteBookableSpaceType(deleteCandidate.spaceTypeId)
             .then(() => {

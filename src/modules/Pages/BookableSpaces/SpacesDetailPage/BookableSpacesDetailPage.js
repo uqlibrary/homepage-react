@@ -30,17 +30,8 @@ export const BookableSpacesDetailPage = ({
     bookableSpacesRoomList,
     facilityTypeList,
     spacesFavouritesList,
-    // spacesFavouritesLoading,
     spacesFavouritesError,
 }) => {
-    console.log(
-        'BookableSpacesDetailPage start bookableSpace =',
-        bookableSpaceGetting,
-        bookableSpaceGetError,
-        bookableSpaceGetResult,
-    );
-    console.log('BookableSpacesDetailPage start weeklyHours =', weeklyHoursLoading, weeklyHoursError, weeklyHours);
-
     // "spaceUuid" matching the param passed in pathConfig.js and config/routes.js
     const { spaceUuid } = useParams();
     const location = useLocation();
@@ -202,10 +193,6 @@ export const BookableSpacesDetailPage = ({
         return restoreScrollBehavior;
     }, [spaceUuid]);
 
-    if (bookableSpaceGetting === false) {
-        console.log('BookableSpacesDetailPage loaded =', bookableSpaceGetResult?.data);
-    }
-
     return (
         <StandardPage>
             {pageAnnouncement && (
@@ -213,16 +200,9 @@ export const BookableSpacesDetailPage = ({
                     {pageAnnouncement}
                 </div>
             )}
-            <Grid
-                container
-                rowSpacing={4}
-                columnSpacing={4}
-                style={{ marginTop: 0, paddingTop: 0 }}
-                data-testid="library-updates-parent"
-                key="library-updates-parent"
-            >
+            <Grid container rowSpacing={4} columnSpacing={4} style={{ marginTop: 0, paddingTop: 0 }}>
                 {(() => {
-                    if (bookableSpaceGetting !== false) {
+                    if (bookableSpaceGetting !== false || weeklyHoursLoading !== false) {
                         return (
                             <Grid
                                 size={{ xs: 'auto' }}
@@ -271,7 +251,6 @@ export const BookableSpacesDetailPage = ({
                                     isFavourite={spacesFavouritesList?.some(
                                         fav => fav.space_id === bookableSpaceGetResult?.data?.space_id,
                                     )}
-                                    // spacesFavouritesLoading={spacesFavouritesLoading || bookableSpaceGetting}
                                     spacesFavouritesError={spacesFavouritesError || bookableSpaceGetError}
                                 />
                             </Grid>
@@ -297,7 +276,6 @@ BookableSpacesDetailPage.propTypes = {
     facilityTypeList: PropTypes.any,
     selectedSpace: PropTypes.any,
     spacesFavouritesList: PropTypes.any,
-    // spacesFavouritesLoading: PropTypes.any,
     spacesFavouritesError: PropTypes.any,
 };
 

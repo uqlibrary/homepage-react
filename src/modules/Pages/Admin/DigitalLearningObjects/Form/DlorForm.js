@@ -144,9 +144,6 @@ export const DlorForm = ({
     dlorFileTypeList,
     dlorFileTypeListLoading,
     dlorFileTypeListError,
-    // dlorAdminNotesLoading,
-    // dlorAdminNotesLoaded,
-    // dlorAdminNotesLoadError,
     dlorAdminNotes,
     formDefaults,
     dlorKeywords,
@@ -1825,7 +1822,6 @@ export const DlorForm = ({
             mode === 'add'
                 ? actions.createDlor(valuesToSend, isDlorAdminUser(account))
                 : actions.updateDlor(dlorItem?.object_public_uuid, valuesToSend, isDlorAdminUser(account));
-        console.log('VALUES TO SEND ARE', valuesToSend);
         return saveDlorPromise.then(savedItem => {
             // Save admin notes after DLO is created or updated
             if (
@@ -2062,9 +2058,6 @@ DlorForm.propTypes = {
     dlorSavedItem: PropTypes.object,
     dlorItemSaving: PropTypes.bool,
     dlorSavedItemError: PropTypes.any,
-    dlorAdminNotesLoading: PropTypes.bool,
-    dlorAdminNotesLoaded: PropTypes.bool,
-    dlorAdminNotesLoadError: PropTypes.any,
     dlorAdminNotes: PropTypes.array,
     dlorKeywords: PropTypes.array,
     formDefaults: PropTypes.object,
