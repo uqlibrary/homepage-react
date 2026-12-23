@@ -134,6 +134,11 @@ export const systemList = [
         shortTitle: 'Drupal',
     },
     {
+        slug: 'fryer',
+        title: 'Fryer Library Manuscripts (manuscripts.library.uq.edu.au)',
+        shortTitle: 'Fryer',
+    },
+    {
         slug: 'guides',
         title: 'Guides (guides.library.uq.edu.au)',
         shortTitle: 'Guides',
@@ -147,10 +152,5 @@ export const systemList = [
         slug: 'espace',
         title: 'UQ eSpace (espace.library.uq.edu.au)',
         shortTitle: 'UQ eSpace',
-    },
-    {
-        slug: 'fryer',
-        title: 'Fryer Library Manuscripts (manuscripts.library.uq.edu.au)',
-        shortTitle: 'Fryer',
     },
 ];
