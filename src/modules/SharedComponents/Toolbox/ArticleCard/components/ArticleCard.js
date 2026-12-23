@@ -145,8 +145,8 @@ export const handleImageError = event => {
 };
 
 const ArticleCard = ({
-    article,
-    articleindex,
+    article = {},
+    articleindex = 0,
     cardId,
     cardTestId,
     titleTestId,
@@ -156,8 +156,8 @@ const ArticleCard = ({
     textTestId,
     linkTestId,
     analyticsId,
-    enableFeaturedLayout,
-    useRouterLink,
+    enableFeaturedLayout = false,
+    useRouterLink = false,
 }) => {
     const theme = useTheme();
     const isSm = useMediaQuery(theme.breakpoints.down('sm'));
@@ -509,22 +509,6 @@ ArticleCard.propTypes = {
     analyticsId: PropTypes.string,
     enableFeaturedLayout: PropTypes.bool,
     useRouterLink: PropTypes.bool,
-};
-
-ArticleCard.defaultProps = {
-    article: {},
-    articleindex: 0,
-    cardId: undefined,
-    cardTestId: undefined,
-    titleTestId: undefined,
-    imageTestId: undefined,
-    contentTestId: undefined,
-    eyebrowTestId: undefined,
-    textTestId: undefined,
-    linkTestId: undefined,
-    analyticsId: undefined,
-    enableFeaturedLayout: false,
-    useRouterLink: false,
 };
 
 export default ArticleCard;

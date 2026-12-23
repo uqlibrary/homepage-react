@@ -10,14 +10,12 @@ import DisclosureSection from './DisclosureSection';
 import TrailAudioPlayer from './TrailAudioPlayer';
 import TrailImage from './TrailImage';
 
-export const StyledHeading = styled(Typography)(({ theme }) => ({
+const StyledHeadingBase = styled(Typography)(({ theme }) => ({
     marginTop: theme.spacing(1),
     marginBottom: theme.spacing(1),
 }));
 
-StyledHeading.defaultProps = {
-    tabIndex: 0,
-};
+export const StyledHeading = props => <StyledHeadingBase tabIndex={0} {...props} />;
 
 export const StyledAccordion = styled(Accordion)(() => ({
     marginBottom: 'var(--art-trail-spacing)',

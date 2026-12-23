@@ -3,26 +3,24 @@ module.exports = {
     plugins: ['@babel/plugin-proposal-export-default-from'],
     env: {
         production: {
-            presets: [
+            plugins: [
                 [
-                    '@babel/preset-env',
+                    'babel-plugin-polyfill-corejs3',
                     {
-                        modules: false,
-                        useBuiltIns: 'usage',
-                        corejs: 3,
+                        method: 'usage-global',
+                        version: require('core-js/package.json').version,
                     },
                 ],
+                '@babel/plugin-transform-react-constant-elements',
+                'transform-react-remove-prop-types',
             ],
-            plugins: ['@babel/plugin-transform-react-constant-elements', 'transform-react-remove-prop-types'],
         },
         test: {
             presets: [
                 [
                     '@babel/preset-env',
                     {
-                        targets: {
-                            node: 'current',
-                        },
+                        targets: { node: 'current' },
                         modules: 'commonjs',
                     },
                 ],
@@ -34,14 +32,7 @@ module.exports = {
                         noInterop: true,
                     },
                 ],
-                [
-                    '@babel/plugin-transform-runtime',
-                    {
-                        helpers: false,
-                        regenerator: true,
-                        corejs: false,
-                    },
-                ],
+                '@babel/plugin-transform-runtime',
             ],
         },
         cc: {
@@ -52,14 +43,7 @@ module.exports = {
                         noInterop: true,
                     },
                 ],
-                [
-                    '@babel/plugin-transform-runtime',
-                    {
-                        helpers: false,
-                        regenerator: true,
-                        corejs: false,
-                    },
-                ],
+                '@babel/plugin-transform-runtime',
                 'istanbul',
             ],
         },
