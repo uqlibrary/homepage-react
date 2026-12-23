@@ -12,6 +12,7 @@ if (typeof globalThis.Request === 'undefined') {
             this.url = typeof input === 'string' ? input : input?.url || '';
             this.method = (init?.method || 'GET').toUpperCase();
             this.headers = init?.headers || {};
+            this.signal = init?.signal || new AbortController().signal;
         }
     };
 }

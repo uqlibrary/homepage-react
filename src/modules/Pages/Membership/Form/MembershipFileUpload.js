@@ -35,7 +35,7 @@ const STATUS_LABELS = {
 export const MembershipFileUpload = ({
     instructions,
     showInPersonNote,
-    attachments,
+    attachments = [],
     onChange,
     onUpload,
     onPendingChange,
@@ -215,10 +215,6 @@ MembershipFileUpload.propTypes = {
     onChange: PropTypes.func.isRequired,
     onUpload: PropTypes.func.isRequired,
     onPendingChange: PropTypes.func,
-};
-
-MembershipFileUpload.defaultProps = {
-    attachments: [],
 };
 
 export default MembershipFileUpload;

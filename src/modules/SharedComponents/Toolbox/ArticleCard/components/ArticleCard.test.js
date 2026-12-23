@@ -62,6 +62,15 @@ describe('ArticleCard', () => {
         useMediaQuery.mockImplementation(() => false);
     });
 
+    it('renders with default values', () => {
+        rtlRender(<ArticleCard />);
+
+        expect(screen.getByTestId('standard-card')).toBeInTheDocument();
+        expect(screen.getByText('Library update')).toBeInTheDocument();
+        expect(screen.getByText('Services and spaces')).toBeInTheDocument();
+        expect(screen.queryByTestId('article-card-id')).not.toBeInTheDocument();
+    });
+
     it('renders the non-featured layout with fallback data and a plain anchor link', () => {
         renderCard({
             article: {

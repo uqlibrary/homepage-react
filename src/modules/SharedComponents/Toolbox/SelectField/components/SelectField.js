@@ -28,7 +28,7 @@ export const SelectFieldWrapper = React.forwardRef((props, ref) => {
         label,
         hideLabel,
         ariaLabel,
-        options,
+        options = [],
         placeholder,
         required,
         disabled,
@@ -143,10 +143,6 @@ SelectFieldWrapper.propTypes = {
     inputProps: PropTypes.object,
     SelectDisplayProps: PropTypes.object,
     MenuProps: PropTypes.object,
-};
-
-SelectFieldWrapper.defaultProps = {
-    options: [],
 };
 
 SelectFieldWrapper.displayName = 'SelectField';
