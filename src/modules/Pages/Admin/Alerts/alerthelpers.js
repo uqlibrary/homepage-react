@@ -148,4 +148,9 @@ export const systemList = [
         title: 'UQ eSpace (espace.library.uq.edu.au)',
         shortTitle: 'UQ eSpace',
     },
+    {
+        slug: 'fryer',
+        title: 'Fryer Library Manuscripts (manuscripts.library.uq.edu.au)',
+        shortTitle: 'Fryer',
+    },
 ];
