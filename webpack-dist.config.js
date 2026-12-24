@@ -223,6 +223,9 @@ const webpackConfig = {
                 include: [resolve(__dirname, 'src')],
                 exclude: /src\/mocks/,
                 loader: 'babel-loader',
+                options: {
+                    envName: 'production',
+                },
             },
             {
                 test: /\.s[ac]ss$/i,
