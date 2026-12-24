@@ -224,7 +224,8 @@
         "follow-redirects": ">=1.16.1",
         "babel-preset-current-node-syntax": {
             "@babel/core": "$@babel/core"
-        }
+        },
+        "playwright-core": "1.64.1"
     },
     "engines": {
         "npm": ">=11.12.1",
